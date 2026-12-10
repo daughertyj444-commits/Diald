@@ -362,6 +362,10 @@ table.prs{width:100%;border-collapse:collapse}
 .td-lv .bar{margin-top:6px}
 .td-go{min-height:34px;font-size:12.5px;padding:0 10px;background:transparent}
 .td-date{font-size:12.5px;color:var(--mute)}
+.pips i.diamond{background:linear-gradient(135deg,#E4FBFF,#3FA6C6)}.pips i.legend{background:linear-gradient(135deg,#3B3E45,#0B0C0E);box-shadow:inset 0 0 0 1px #D9BE86}
+.tt-diamond{color:#8FD6EA!important}.tt-legend{color:#D9BE86!important}.nt-diamond{color:#8FD6EA}.nt-legend{color:#D9BE86}
+.td-tier.diamond{color:#8FD6EA}.td-tier.legend{color:#D9BE86}
+.pips{gap:3px!important}.pips i{width:7px!important;height:7px!important}
 .ttoast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:12px;padding:10px 18px 10px 10px;border-radius:18px;background:rgba(28,30,34,.92);border:1px solid var(--goldline);box-shadow:0 18px 40px rgba(0,0,0,.5);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);min-width:240px;text-align:left}
 .ttoast svg{width:46px;height:46px;flex:none}
 .ttoast small{display:block;font:500 10.5px 'Geist Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--gold)}
@@ -1433,8 +1437,8 @@ function renderWatch(){
 document.querySelectorAll('[data-wsrc]').forEach(inp=>inp.addEventListener('change',ev=>{handleWatchFiles(ev.target.files,ev.target.dataset.wsrc);ev.target.value=''}));
 $('#wGo').addEventListener('click',doWatchImport);
 /* ---------- trophy case: one trophy per milestone track, four tiers each ---------- */
-const TIERS={bronze:{n:'Bronze',c1:'#D59A6A',c2:'#8A5532'},silver:{n:'Silver',c1:'#E3E7EC',c2:'#8D949D'},gold:{n:'Gold',c1:'#F0D59A',c2:'#A9843F'},platinum:{n:'Platinum',c1:'#EAF4F6',c2:'#7FA2AD'}};
-const TIER_KEYS=['bronze','silver','gold','platinum'];
+const TIERS={bronze:{n:'Bronze',c1:'#D59A6A',c2:'#8A5532'},silver:{n:'Silver',c1:'#E3E7EC',c2:'#8D949D'},gold:{n:'Gold',c1:'#F0D59A',c2:'#A9843F'},platinum:{n:'Platinum',c1:'#F1EEF8',c2:'#8C85A6'},diamond:{n:'Diamond',c1:'#E4FBFF',c2:'#3FA6C6'},legend:{n:'Legend',c1:'#3B3E45',c2:'#0B0C0E'}};
+const TIER_KEYS=['bronze','silver','gold','platinum','diamond','legend'];const NT=6;
 const TG={star:P('M24 7L28.9 18.2L41 19.3L31.8 27.3L34.6 39.2L24 32.9L13.4 39.2L16.2 27.3L7 19.3L19.1 18.2Z'),
   flame:P('M24 6C26 14 34 17 34 28A10 10 0 0 1 14 28C14 22 18 19 19 14C21 18 22 20 24 21C25 16 24 11 24 6Z'),
   pen:P('M31 9L39 17L19 37L10 39L12 30ZM27 13L35 21'),clock:C(24,25,15)+P('M24 16V25L30 29M20 6H28'),
@@ -1442,12 +1446,12 @@ const TG={star:P('M24 7L28.9 18.2L41 19.3L31.8 27.3L34.6 39.2L24 32.9L13.4 39.2L
   stopwatch:C(24,27,15)+P('M24 18V27L31 31M20 7H28M24 7V12M36 14L39 11')};
 /* weight standards per exercise family: heaviest working set, lb (per dumbbell where it applies); reps for bodyweight moves */
 const LCLASS={
-  squat:[135,225,315,405],front:[135,185,225,315],dead:[225,315,405,495],rdl:[135,225,275,365],bench:[135,185,225,315],incline:[115,155,205,255],
-  ohp:[95,115,135,185],dbpress:[50,70,90,110],dbshoulder:[35,50,70,90],row:[135,185,225,275],dbrow:[50,75,100,120],cable:[80,120,160,200],
-  legpress:[270,450,630,810],hip:[135,225,315,405],curl:[65,95,115,135],dbcurl:[25,35,45,60],raise:[15,25,35,45],cableiso:[30,50,70,90],
-  machine:[70,110,150,200],dbfly:[25,40,55,70],calf:[90,180,270,360],shrug:[135,225,315,405],skull:[50,75,95,115],uni:[25,40,55,70],
-  oly:[95,135,185,225],snatch:[75,115,155,185],thruster:[75,95,135,155],kb:[35,53,70,88],sled:[90,180,270,360],carry:[50,70,90,110],sandbag:[30,50,70,100],
-  pullup:[5,10,15,20],pushup:[20,35,50,75],dip:[10,15,20,30],bwreps:[10,15,20,30],corereps:[15,25,40,60],wallball:[20,50,75,100]};
+  squat:[135,225,315,405,495,585],front:[135,185,225,315,365,405],dead:[225,315,405,495,585,675],rdl:[135,225,275,365,405,455],bench:[135,185,225,315,365,405],incline:[115,155,205,255,295,335],
+  ohp:[95,115,135,185,205,225],dbpress:[50,70,90,110,130,150],dbshoulder:[35,50,70,90,100,120],row:[135,185,225,275,315,365],dbrow:[50,75,100,120,140,160],cable:[80,120,160,200,240,280],
+  legpress:[270,450,630,810,990,1170],hip:[135,225,315,405,495,585],curl:[65,95,115,135,155,175],dbcurl:[25,35,45,60,70,80],raise:[15,25,35,45,55,65],cableiso:[30,50,70,90,110,130],
+  machine:[70,110,150,200,250,300],dbfly:[25,40,55,70,85,100],calf:[90,180,270,360,450,540],shrug:[135,225,315,405,495,585],skull:[50,75,95,115,135,155],uni:[25,40,55,70,85,100],
+  oly:[95,135,185,225,275,315],snatch:[75,115,155,185,225,265],thruster:[75,95,135,155,185,205],kb:[35,53,70,88,106,124],sled:[90,180,270,360,450,540],carry:[50,70,90,110,130,150],sandbag:[30,50,70,100,120,150],
+  pullup:[5,10,15,20,25,30],pushup:[20,35,50,75,100,125],dip:[10,15,20,30,40,50],bwreps:[10,15,20,30,40,50],corereps:[15,25,40,60,80,100],wallball:[20,50,75,100,150,200]};
 const REPS_CLASSES=new Set(['pullup','pushup','dip','bwreps','corereps','wallball']);
 const LIFT_CLASS={'back squat':'squat','front squat':'front','goblet squat':'kb','hack squat':'legpress','leg press':'legpress','leg extension':'machine','bulgarian split squat':'uni','walking lunge':'uni','step-up':'uni','box jump':'bwreps',
   'deadlift':'dead','rack pull':'dead','sumo deadlift':'dead','trap bar deadlift':'dead','romanian deadlift':'rdl','good morning':'rdl','hip thrust':'hip','glute bridge':'hip','leg curl':'machine','nordic curl':'bwreps','cable kickback':'cableiso','kettlebell swing':'kb','back extension':'bwreps',
@@ -1460,34 +1464,34 @@ const LIFT_CLASS={'back squat':'squat','front squat':'front','goblet squat':'kb'
   'power clean':'oly','clean and jerk':'oly','snatch':'snatch','thruster':'thruster','wall balls':'wallball','sled push':'sled','sled pull':'sled','farmers carry':'carry','sandbag lunges':'sandbag','burpee broad jumps':'bwreps','burpees':'bwreps','kettlebell clean':'kb'};
 const LIFT_SKIP=new Set(['plank','side plank','skierg','rowing']);
 const BIG4=['Bench press','Back squat','Deadlift','Overhead press'];
-const RACES=[['mile','Mile',1,[600,480,420,360]],['5k','5K',3.107,[1800,1500,1320,1200]],['10k','10K',6.214,[3600,3120,2700,2400]],['half','Half marathon',13.109,[8100,7200,6300,5400]],['full','Marathon',26.219,[16200,14400,12600,10800]]];
+const RACES=[['mile','Mile',1,[600,480,420,360,330,300]],['5k','5K',3.107,[1800,1500,1320,1200,1080,960]],['10k','10K',6.214,[3600,3120,2700,2400,2220,2040]],['half','Half marathon',13.109,[8100,7200,6300,5400,4980,4500]],['full','Marathon',26.219,[16200,14400,12600,10800,10200,9600]]];
 const LN=(id,cat,name,desc,metric,tiers,o)=>Object.assign({id,cat,name,desc,metric,tiers},o||{});
 const BASE_LINES=[
-  LN('sessions','Overall','Workouts logged','Every workout counts.','sessions',[25,100,250,500],{g:'star'}),
-  LN('hours','Overall','Hours trained','Total time across all workouts.','hours',[25,100,250,500],{g:'clock',u:'h'}),
-  LN('streak','Consistency','Weekly streak','Weeks in a row with at least one workout.','streak',[4,12,26,52],{g:'flame',u:'wk'}),
-  LN('notes','Consistency','The journal','Workouts with notes written on them.','notes',[10,25,50,100],{g:'pen'}),
-  LN('lifts','Lift','Lifts logged','Strength sessions logged.','lift',[10,50,100,250],{t:'lift'}),
-  LN('vol','Lift','Total volume','Weight × reps across every working set.','vol',[100000,500000,1000000,5000000],{g:'stack',u:'lb'}),
-  LN('total','Lift','Big three total','Best bench + back squat + deadlift.','total',[600,800,1000,1200],{g:'stack',u:'lb'}),
-  LN('runs','Run','Runs logged','Runs logged.','run',[5,25,100,250],{t:'run'}),
-  LN('runMi','Run','Running miles','Total distance run.','runMi',[26.2,100,500,1000],{t:'run',u:'mi'}),
-  LN('longRun','Run','Longest run','Longest single run.','longRun',[3.1,6.2,13.1,26.2],{t:'run',u:'mi'}),
-  LN('hyrox','Hyrox','Hyrox sessions','Hyrox sessions logged.','hyrox',[1,5,20,50],{t:'hyrox'}),
-  LN('hyBest','Hyrox','Full sim time','Fastest full Hyrox simulation.','hyBest',[6000,5400,4800,4200],{t:'hyrox',low:true,u:'time'}),
-  LN('swimYd','Swim','Swim yards','Total distance swum.','swimYd',[5000,25000,100000,250000],{t:'swim',u:'yd'}),
-  LN('longSwim','Swim','Longest swim','Longest single swim.','longSwim',[880,1760,2500,4224],{t:'swim',u:'yd'}),
-  LN('bikeMi','Bike','Ride miles','Total distance ridden.','bikeMi',[100,500,1000,5000],{t:'bike',u:'mi'}),
-  LN('longRide','Bike','Longest ride','Longest single ride.','longRide',[25,50,75,100],{t:'bike',u:'mi'}),
-  LN('rideSpeed','Bike','Ride speed','Best average speed on a ride of 10 miles or more.','rideSpeed',[15,17,19,21],{t:'bike',u:'mph'}),
-  LN('hiit','HIIT','HIIT sessions','HIIT sessions logged.','hiit',[5,25,50,100],{t:'hiit'}),
-  LN('footMi','Walk & hike','Miles on foot','Total miles walked and hiked.','footMi',[25,100,250,500],{t:'walk',u:'mi'}),
-  LN('hikeClimb','Walk & hike','Summit day','Most elevation gained on one hike.','hikeClimb',[500,1500,3000,5000],{t:'hike',u:'ft'}),
-  LN('rowM','Row','Meters rowed','Total distance rowed.','rowM',[10000,50000,100000,500000],{t:'row',u:'m'}),
-  LN('longRow','Row','Longest row','Longest single row.','longRow',[2000,5000,10000,21097],{t:'row',u:'m'}),
-  LN('recov','Recovery','Yoga & mobility','Yoga and mobility sessions.','recov',[5,25,50,100],{t:'yoga'}),
-  LN('healthDays','Recovery','Watch data','Days of watch health data imported.','healthDays',[7,30,90,365],{g:'heart'}),
-  LN('sport','Sport','Game time','Sport sessions logged.','sport',[5,25,50,100],{t:'sport'})
+  LN('sessions','Overall','Workouts logged','Every workout counts.','sessions',[25,100,250,500,750,1000],{g:'star'}),
+  LN('hours','Overall','Hours trained','Total time across all workouts.','hours',[25,100,250,500,750,1000],{g:'clock',u:'h'}),
+  LN('streak','Consistency','Weekly streak','Weeks in a row with at least one workout.','streak',[4,12,26,52,78,104],{g:'flame',u:'wk'}),
+  LN('notes','Consistency','The journal','Workouts with notes written on them.','notes',[10,25,50,100,200,365],{g:'pen'}),
+  LN('lifts','Lift','Lifts logged','Strength sessions logged.','lift',[10,50,100,250,500,1000],{t:'lift'}),
+  LN('vol','Lift','Total volume','Weight × reps across every working set.','vol',[100000,500000,1000000,5000000,10000000,25000000],{g:'stack',u:'lb'}),
+  LN('total','Lift','Big three total','Best bench + back squat + deadlift.','total',[600,800,1000,1200,1400,1600],{g:'stack',u:'lb'}),
+  LN('runs','Run','Runs logged','Runs logged.','run',[5,25,100,250,500,1000],{t:'run'}),
+  LN('runMi','Run','Running miles','Total distance run.','runMi',[26.2,100,500,1000,2500,5000],{t:'run',u:'mi'}),
+  LN('longRun','Run','Longest run','Longest single run.','longRun',[3.1,6.2,13.1,26.2,31.1,50],{t:'run',u:'mi'}),
+  LN('hyrox','Hyrox','Hyrox sessions','Hyrox sessions logged.','hyrox',[1,5,20,50,100,200],{t:'hyrox'}),
+  LN('hyBest','Hyrox','Full sim time','Fastest full Hyrox simulation.','hyBest',[6000,5400,4800,4200,3900,3600],{t:'hyrox',low:true,u:'time'}),
+  LN('swimYd','Swim','Swim yards','Total distance swum.','swimYd',[5000,25000,100000,250000,500000,1000000],{t:'swim',u:'yd'}),
+  LN('longSwim','Swim','Longest swim','Longest single swim.','longSwim',[880,1760,2500,4224,6000,10000],{t:'swim',u:'yd'}),
+  LN('bikeMi','Bike','Ride miles','Total distance ridden.','bikeMi',[100,500,1000,5000,10000,20000],{t:'bike',u:'mi'}),
+  LN('longRide','Bike','Longest ride','Longest single ride.','longRide',[25,50,75,100,150,200],{t:'bike',u:'mi'}),
+  LN('rideSpeed','Bike','Ride speed','Best average speed on a ride of 10 miles or more.','rideSpeed',[15,17,19,21,23,25],{t:'bike',u:'mph'}),
+  LN('hiit','HIIT','HIIT sessions','HIIT sessions logged.','hiit',[5,25,50,100,250,500],{t:'hiit'}),
+  LN('footMi','Walk & hike','Miles on foot','Total miles walked and hiked.','footMi',[25,100,250,500,1000,2500],{t:'walk',u:'mi'}),
+  LN('hikeClimb','Walk & hike','Summit day','Most elevation gained on one hike.','hikeClimb',[500,1500,3000,5000,7500,10000],{t:'hike',u:'ft'}),
+  LN('rowM','Row','Meters rowed','Total distance rowed.','rowM',[10000,50000,100000,500000,1000000,5000000],{t:'row',u:'m'}),
+  LN('longRow','Row','Longest row','Longest single row.','longRow',[2000,5000,10000,21097,30000,42195],{t:'row',u:'m'}),
+  LN('recov','Recovery','Yoga & mobility','Yoga and mobility sessions.','recov',[5,25,50,100,250,500],{t:'yoga'}),
+  LN('healthDays','Recovery','Watch data','Days of watch health data imported.','healthDays',[7,30,90,365,730,1095],{g:'heart'}),
+  LN('sport','Sport','Game time','Sport sessions logged.','sport',[5,25,50,100,250,500],{t:'sport'})
 ];
 const TCATS=['Overall','Consistency','Lift','Run','Hyrox','Swim','Bike','HIIT','Walk & hike','Row','Recovery','Sport'];
 let TROPHY={lines:[],earned:new Set(),ready:false},tcat='All',prtab='trophies';
@@ -1501,14 +1505,14 @@ function computeTrophies(){
   RACES.forEach(([k,n,dist,tiers])=>getLine('race-'+k,()=>LN('race-'+k,'Run',n+' time','Fastest '+n.toLowerCase()+(k==='mile'?'':'')+'. Runs up to 10% longer count, scaled to the exact distance.','race-'+k,tiers,{g:'stopwatch',low:true,u:'time'})));
   const liftLine=name=>{const k=nk(name),info=exInfo(name),cls=LIFT_CLASS[k];
     return getLine('lift-'+k,()=>cls?LN('lift-'+k,'Lift',info.name||name,REPS_CLASSES.has(cls)?'Most reps in a single working set.':'Heaviest working set'+(/^(db|uni|carry|kb|dbcurl|dbfly|dbshoulder|dbpress|dbrow|raise)/.test(cls)?' (per dumbbell or kettlebell).':'.'),'lift-'+k,LCLASS[cls],{exName:info.name||name,group:info.group,u:REPS_CLASSES.has(cls)?'reps':'lb'})
-      :LN('lift-'+k,'Lift',info.name||name,'Your own lift. Tiers are relative to your first working weight: +10%, +25%, +50%, then double it.','lift-'+k,null,{exName:info.name||name,group:info.group,u:'lb',rel:true}))};
+      :LN('lift-'+k,'Lift',info.name||name,'Your own lift. Tiers are relative to your first working weight: +10%, +25%, +50%, 2\u00d7, 2.5\u00d7, then 3\u00d7.','lift-'+k,null,{exName:info.name||name,group:info.group,u:'lb',rel:true}))};
   BIG4.forEach(liftLine);
   const firstW={};
   const vals={};const set=(k,v)=>{vals[k]=v};
   const got={};
   const checkAll=e=>lines.forEach(l=>{
     const v=l.metric in m?m[l.metric]:vals[l.metric];if(v==null)return;
-    let tiers=l.tiers;if(l.rel){const f=firstW[l.metric];if(!f)return;tiers=l.tiers=[1.1,1.25,1.5,2].map(x=>Math.round(f*x/5)*5||Math.round(f*x))}
+    let tiers=l.tiers;if(l.rel){const f=firstW[l.metric];if(!f)return;tiers=l.tiers=[1.1,1.25,1.5,2,2.5,3].map(x=>Math.round(f*x/5)*5||Math.round(f*x))}
     tiers.forEach((t,i)=>{const key=l.id+'|'+i;if(got[key])return;if(l.low?(v>0&&v<=t):v>=t)got[key]={date:e.date,id:e.id}});
   });
   const best=(k,v)=>{if(v>m[k])m[k]=v};
@@ -1543,7 +1547,7 @@ function computeTrophies(){
   lines.forEach(l=>{
     const v=l.metric in m?m[l.metric]:(vals[l.metric]||0);l.value=v;
     if(!l.tiers)l.tiers=null;
-    l.levels=(l.tiers||[0,0,0,0]).map((t,i)=>{const g=got[l.id+'|'+i];return {tier:TIER_KEYS[i],target:t,earned:!!g,on:g&&g.date,via:g&&g.id}});
+    l.levels=(l.tiers||[0,0,0,0,0,0]).map((t,i)=>{const g=got[l.id+'|'+i];return {tier:TIER_KEYS[i],target:t,earned:!!g,on:g&&g.date,via:g&&g.id}});
     l.level=l.levels.filter(x=>x.earned).length;
     const nx=l.levels[l.level];
     l.pct=!l.tiers?0:!nx?1:l.low?(v?Math.min(.99,nx.target/v):0):Math.min(.99,v/nx.target);
@@ -1565,17 +1569,17 @@ function lineView(l){
 function medal(l,key,levelOverride){
   const lvl=levelOverride!=null?levelOverride:l.level,earned=lvl>0,tk=earned?TIER_KEYS[lvl-1]:'bronze',tr=TIERS[tk],id='md'+String(l.id).replace(/\W/g,'')+(key||'');
   const glyph=l.exName?(ICONS[exInfo(l.exName).icon]||ICONS.dumbbell):l.g?TG[l.g]:(TICON[l.t]||TG.star);
-  const ink=earned?'#1b1408':'#5b5d62';
+  const leg=earned&&tk==='legend',ink=leg?'#D9BE86':earned?'#1b1408':'#5b5d62';
   return '<svg viewBox="0 0 48 48" class="medal'+(earned?'':' locked')+'" aria-hidden="true"><defs><linearGradient id="'+id+'" x1="6" y1="4" x2="42" y2="46" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="'+tr.c1+'"/><stop offset="1" stop-color="'+tr.c2+'"/></linearGradient></defs>'+
-    '<path d="M24 2L43 13V35L24 46L5 35V13Z" fill="'+(earned?'url(#'+id+')':'#16181b')+'" stroke="'+(earned?'rgba(255,255,255,.35)':'rgba(255,255,255,.12)')+'" stroke-width="1"/>'+
-    '<path d="M24 6.5L39.2 15.3V32.7L24 41.5L8.8 32.7V15.3Z" fill="none" stroke="'+(earned?'rgba(0,0,0,.28)':'rgba(255,255,255,.06)')+'" stroke-width="1"/>'+
+    '<path d="M24 2L43 13V35L24 46L5 35V13Z" fill="'+(earned?'url(#'+id+')':'#16181b')+'" stroke="'+(leg?'#D9BE86':earned?'rgba(255,255,255,.35)':'rgba(255,255,255,.12)')+'" stroke-width="'+(leg?1.6:1)+'"/>'+(earned&&tk==='diamond'?'<path d="M24 2L24 46M5 13L43 35M43 13L5 35" stroke="rgba(255,255,255,.22)" stroke-width=".6"/>':'')+
+    '<path d="M24 6.5L39.2 15.3V32.7L24 41.5L8.8 32.7V15.3Z" fill="'+(earned&&tk==='diamond'?'rgba(255,255,255,.08)':'none')+'" stroke="'+(leg?'rgba(217,190,134,.55)':earned?'rgba(0,0,0,.28)':'rgba(255,255,255,.06)')+'" stroke-width="1"/>'+
     '<g transform="translate(11.5 11.5) scale(.52)" fill="none" stroke="'+ink+'" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">'+glyph.replace(/fill="currentColor"/g,'fill="'+ink+'"')+'</g></svg>';
 }
 const pips=l=>'<span class="pips">'+l.levels.map(x=>'<i class="'+(x.earned?x.tier:'')+'"></i>').join('')+'</span>';
-function nextText(l){const nx=l.levels[l.level];if(!l.tiers)return 'Log it to set your tiers';if(!nx)return 'All four tiers earned';return fmtNum(l.u,l.value)+' / '+(l.u==='time'?fmt(nx.target):fmtTier(l,nx.target))}
+function nextText(l){const nx=l.levels[l.level];if(!l.tiers)return 'Log it to set your tiers';if(!nx)return 'Every tier earned';return fmtNum(l.u,l.value)+' / '+(l.u==='time'?fmt(nx.target):fmtTier(l,nx.target))}
 function renderTrophies(){
   computeTrophies();
-  const L=TROPHY.lines.filter(l=>l.tiers||l.value),tot=L.filter(l=>l.tiers).length*4,n=TROPHY.earned.size;
+  const L=TROPHY.lines.filter(l=>l.tiers||l.value),tot=L.filter(l=>l.tiers).length*NT,n=TROPHY.earned.size;
   document.querySelectorAll('[data-prtab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.prtab===prtab)));
   $('#tcPane').hidden=prtab!=='trophies';$('#prPane').hidden=prtab!=='records';
   if(prtab==='records'){renderPRs();return}
@@ -1585,17 +1589,17 @@ function renderTrophies(){
     '<div><div class="tc-big">'+n+' <span>of '+tot+' tiers earned</span></div><div class="tc-tiers">'+TIER_KEYS.map(k=>'<span title="'+TIERS[k].n+'"><i style="background:linear-gradient(135deg,'+TIERS[k].c1+','+TIERS[k].c2+')"></i>'+tierCount(k)+'</span>').join('')+'</div></div>';
   const ups=[];L.forEach(l=>l.levels.forEach((x,i)=>{if(x.earned)ups.push({l,i,on:x.on})}));ups.sort((a,b)=>a.on<b.on?1:a.on>b.on?-1:b.i-a.i);
   $('#tcRecent').innerHTML=ups.length?'<h3 class="tc-h">Recently earned</h3><div class="tc-shelf">'+ups.slice(0,8).map(u=>'<button class="tc-mini" data-trophy="'+esc(u.l.id)+'">'+medal(u.l,'r'+u.i,u.i+1)+'<span><b>'+esc(u.l.name)+'</b><small class="tt-'+TIER_KEYS[u.i]+'">'+TIERS[TIER_KEYS[u.i]].n+'</small></span></button>').join('')+'</div>':'';
-  const near=L.filter(l=>l.tiers&&l.level<4&&l.pct>0).sort((a,b)=>b.pct-a.pct).slice(0,3);
+  const near=L.filter(l=>l.tiers&&l.level<NT&&l.pct>0).sort((a,b)=>b.pct-a.pct).slice(0,3);
   $('#tcNext').innerHTML=near.length?'<h3 class="tc-h">Closest to the next tier</h3>'+near.map(l=>'<button class="tc-next" data-trophy="'+esc(l.id)+'">'+medal(l,'n')+'<span><b>'+esc(l.name)+' <em class="nt-'+TIER_KEYS[l.level]+'">→ '+TIERS[TIER_KEYS[l.level]].n+'</em></b><small>'+esc(nextText(l))+'</small><i class="bar"><i style="width:'+Math.round(l.pct*100)+'%"></i></i></span></button>').join(''):'';
   const cats=TCATS.filter(c=>L.some(l=>l.cat===c));
   $('#tcCats').innerHTML=['All'].concat(cats).map(c=>'<button data-tcat="'+esc(c)+'" aria-pressed="'+(c===tcat)+'">'+esc(c)+'</button>').join('');
-  const card=l=>'<button class="tc-card'+(l.level?' on':'')+'" data-trophy="'+esc(l.id)+'">'+medal(l)+'<b>'+esc(l.name)+'</b><small>'+(l.level?TIERS[TIER_KEYS[l.level-1]].n:'Locked')+'</small>'+pips(l)+(l.level<4?'<i class="bar"><i style="width:'+Math.round(l.pct*100)+'%"></i></i><small class="nx">'+esc(nextText(l))+'</small>':'')+'</button>';
+  const card=l=>'<button class="tc-card'+(l.level?' on':'')+'" data-trophy="'+esc(l.id)+'">'+medal(l)+'<b>'+esc(l.name)+'</b><small>'+(l.level?TIERS[TIER_KEYS[l.level-1]].n:'Locked')+'</small>'+pips(l)+(l.level<NT?'<i class="bar"><i style="width:'+Math.round(l.pct*100)+'%"></i></i><small class="nx">'+esc(nextText(l))+'</small>':'')+'</button>';
   $('#tcGrid').innerHTML=cats.filter(c=>tcat==='All'||c===tcat).map(c=>{
     let ls=L.filter(l=>l.cat===c);
     if(c==='Lift'){const fixed=ls.filter(l=>!l.exName),gi=g=>{const i=GROUPS.indexOf(g);return i<0?99:i},ex=ls.filter(l=>l.exName).sort((a,b)=>(gi(a.group)-gi(b.group))||(b.level-a.level)||a.name.localeCompare(b.name));ls=fixed.concat(ex)}
     if(c==='Run'){const races=ls.filter(l=>l.id.startsWith('race-')),rest=ls.filter(l=>!l.id.startsWith('race-'));ls=races.concat(rest)}
     const lv=ls.reduce((a,l)=>a+l.level,0);
-    return '<h3 class="tc-h">'+esc(c)+' <span>'+lv+'/'+ls.filter(l=>l.tiers).length*4+'</span></h3><div class="tc-grid">'+ls.map(card).join('')+'</div>'}).join('');
+    return '<h3 class="tc-h">'+esc(c)+' <span>'+lv+'/'+ls.filter(l=>l.tiers).length*NT+'</span></h3><div class="tc-grid">'+ls.map(card).join('')+'</div>'}).join('');
 }
 function openTrophy(id){
   const l=TROPHY.lines.find(x=>x.id===id);if(!l)return;
@@ -1607,7 +1611,7 @@ function openTrophy(id){
       const pct=x.earned?1:!prevDone?0:l.low?(l.value?Math.min(.99,x.target/l.value):0):Math.min(.99,l.value/x.target);
       return '<div class="td-lv'+(x.earned?' on':'')+'">'+medal(l,'lv'+i,x.earned?i+1:0)+'<div><b>'+TIERS[x.tier].n+'</b><small>'+esc(fmtTier(l,x.target))+'</small>'+(x.earned?'':'<i class="bar"><i style="width:'+Math.round(pct*100)+'%"></i></i>')+'</div>'+
         (x.earned?(e?'<button class="td-go" data-goday="'+esc(e.date)+'">'+esc(nice(parseYmd(x.on)))+' ›</button>':'<span class="td-date">'+esc(nice(parseYmd(x.on)))+'</span>'):'<span class="td-date">Locked</span>')+'</div>'}).join('')
-      :'<p class="hint">Log this lift once and its four tiers are set from your first working weight.</p>')+'</div>';
+      :'<p class="hint">Log this lift once and its tiers are set from your first working weight.</p>')+'</div>';
   $('#tdSheet').hidden=false;
 }
 let toastTimer=null;
