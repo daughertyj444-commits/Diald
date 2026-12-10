@@ -68,14 +68,14 @@ button:disabled{opacity:.45;cursor:default}
 .top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:22px 0 14px;flex-wrap:wrap}
 .top h1{font-size:clamp(34px,7vw,48px);font-weight:900;letter-spacing:-.01em}
 .tabs{display:flex;gap:6px;background:var(--card);padding:4px;border-radius:12px}
-.tabs a{display:flex;align-items:center;min-height:40px;padding:0 16px;border-radius:9px;color:var(--mute);text-decoration:none;font-weight:600}
+.tabs a{display:flex;align-items:center;min-height:40px;padding:0 clamp(9px,2.6vw,16px);border-radius:9px;color:var(--mute);text-decoration:none;font-weight:600}
 .tabs a[aria-current=page]{background:var(--ink);color:var(--on)}
 .status{font-size:14px;color:var(--mute);min-height:0;margin:0 0 8px}
 .status.err{color:var(--run)}
 </style>
 <header class="top">
   <h1>Diald</h1>
-  <nav class="tabs" aria-label="Views"><a id="tabLog" href="#log">Day</a><a id="tabWeek" href="#week">Week</a><a id="tabPrs" href="#prs">PRs</a></nav>
+  <nav class="tabs" aria-label="Views"><a id="tabLog" href="#log">Day</a><a id="tabWeek" href="#week">Week</a><a id="tabRt" href="#routines">Routines</a><a id="tabPrs" href="#prs">PRs</a></nav>
 </header>
 <p class="status" id="status">Connecting to your saved workouts…</p>
 
@@ -134,6 +134,7 @@ button:disabled{opacity:.45;cursor:default}
     <button class="a-run" data-add="run">+ Run</button>
     <button class="a-hyrox" data-add="hyrox">+ Hyrox</button>
   </div>
+  <div id="rtTip"></div>
   <div id="dayList"></div>
   <div class="imports">
     <button class="importbtn" id="openImport">Import from Garmin (CSV)</button>
@@ -202,6 +203,36 @@ table.prs{width:100%;border-collapse:collapse}
 .prs a{color:inherit}
 @media(max-width:600px){.prs td.n{text-align:start}}
 </style>
+<style>
+.rtv h2{font-size:28px;font-weight:900;margin:22px 0 4px}
+.rtv .sub{color:var(--mute);margin:0 0 12px;font-size:15px}
+.wkplan{display:grid;gap:6px}
+.wkrow{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:var(--card)}
+.wkrow.today{outline:2px solid var(--lift)}
+.wkrow b{font-family:Archivo,sans-serif;font-stretch:80%;font-size:20px;font-weight:800}
+.wkrow select{width:100%;min-height:44px;font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+.bigbtn{width:100%;min-height:54px;font-size:17px;background:var(--lift);color:var(--on);border:0;margin:6px 0 4px}
+.rtlist{display:grid;gap:10px}
+.rtcard{border-radius:14px;background:var(--card);padding:14px;display:grid;gap:8px}
+.rtcard h3{font-size:22px;font-weight:800}
+.rtcard .meta2{color:var(--mute);font-size:14px}
+.rtcard .tiles{display:flex;gap:4px;flex-wrap:wrap}
+.rtcard .row3{display:flex;gap:8px;flex-wrap:wrap}
+.rtcard .row3 button{flex:1;min-width:120px}
+.rtcard .go{background:var(--lift);color:var(--on);border-color:var(--lift)}
+.tip{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 14px;padding:12px 14px;border-radius:12px;border:2px dashed var(--lift);flex-wrap:wrap}
+.tip span{font-weight:600}
+.tip a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;background:var(--lift);color:var(--on);text-decoration:none;font-weight:600}
+</style>
+<main id="rtView" class="rtv" hidden>
+  <h2>Your weekly plan</h2>
+  <p class="sub">Pick a routine for each day. On that day it shows up ready to start with one tap.</p>
+  <div class="wkplan" id="rtWeek"></div>
+  <h2>Routines</h2>
+  <p class="sub">Saved workouts you can start in one tap. Your last numbers show in grey as a guide.</p>
+  <button class="bigbtn" data-newroutine>+ Create a routine</button>
+  <div class="rtlist" id="rtList"></div>
+</main>
 <main id="prView" hidden>
   <section class="prsec"><h2>New in the last 30 days</h2><div class="recent" id="prRecent"></div></section>
   <section class="prsec"><h2>Lifts</h2><p class="hint">Heaviest working set per exercise, plus an estimated 1-rep max from your best set of 12 reps or fewer.</p><div id="prLifts"></div></section>
@@ -554,7 +585,7 @@ function routineStrip(){
   return '<div class="fld"><span>Start from a routine</span><div class="rstrip">'+list.map(r=>
     '<div class="rcard"><button type="button" class="use" data-useroutine="'+esc(r.id)+'"><b>'+esc(r.name)+'</b><small>'+(planned.includes(r.id)?'<span class="plan">Planned today</span> ':'')+((r.days||[]).length?esc(daysText(r)):(r.ex||[]).length+' exercise'+((r.ex||[]).length===1?'':'s'))+'</small><span class="tiles">'+(r.ex||[]).slice(0,5).map(x=>tile(x.name,1)).join('')+'</span></button>'+
     '<button type="button" class="redit" data-editroutine="'+esc(r.id)+'">Edit</button></div>').join('')+
-    '<button type="button" class="rnew" data-newroutine>+ New routine</button></div></div>';
+    '<button type="button" class="rnew" data-newroutine>+ New routine</button></div>'+(list.length?'':'<p class="hint" style="margin-top:6px">No routines yet. Make one here or in the Routines tab, or add exercises below.</p>')+'</div>';
 }
 function useRoutine(id){
   const r=state.routines.get(id);if(!r)return;
@@ -600,7 +631,7 @@ $('#fBody').addEventListener('click',ev=>{
   if(b.hasAttribute('data-newroutine')){openRoutine(null);return}
   if(b.dataset.delroutine){
     if(!b.dataset.armed){b.dataset.armed='1';b.textContent='Tap again to delete this routine';return}
-    const id=b.dataset.delroutine;state.routines.delete(id);if(col)col.doc(id).delete().catch(()=>{});closeForm();status('Routine deleted.');return;
+    const id=b.dataset.delroutine;state.routines.delete(id);if(col)col.doc(id).delete().catch(()=>{});closeForm();render();status('Routine deleted.');return;
   }
   if(b.hasAttribute('data-saveroutine')){
     const box=$('#srBox');if(box.innerHTML){box.innerHTML='';return}
@@ -617,6 +648,30 @@ $('#fBody').addEventListener('click',ev=>{
   }
 });
 
+
+/* ---------- routines tab ---------- */
+function saveRoutine(r){r.updated=Date.now();state.routines.set(r.id,r);if(col)col.doc(r.id).set(r).catch(()=>status('Couldn’t save that change. Try again.',true))}
+function renderRoutines(){
+  const list=routineList(),today=new Date().getDay();
+  $('#rtWeek').innerHTML=DAYORDER.map(d=>{
+    const cur=list.find(r=>(r.days||[]).includes(d));
+    return '<label class="wkrow'+(d===today?' today':'')+'"><b>'+SHORTDOW[d]+'</b><select data-wd="'+d+'" aria-label="Routine for '+LONGDOW[d]+'"><option value="">Rest / nothing planned</option>'+
+      list.map(r=>'<option value="'+esc(r.id)+'"'+(cur&&cur.id===r.id?' selected':'')+'>'+esc(r.name)+'</option>').join('')+'</select></label>';
+  }).join('')+(list.length?'':'<p class="sub" style="margin-top:6px">Create a routine below, then pick it for a day here.</p>');
+  $('#rtList').innerHTML=list.length?list.map(r=>'<article class="rtcard"><h3>'+esc(r.name)+'</h3><div class="meta2">'+(r.ex||[]).length+' exercise'+((r.ex||[]).length===1?'':'s')+' · '+((r.days||[]).length?'Every '+esc(daysText(r)):'Not on a day yet')+'</div>'+
+    '<div class="tiles">'+(r.ex||[]).map(x=>tile(x.name,1)).join('')+'</div><div class="meta2">'+esc((r.ex||[]).map(x=>x.name).join(', '))+'</div>'+
+    '<div class="row3"><button class="go" data-startroutine="'+esc(r.id)+'">Start now</button><button data-skipplan="'+esc(r.id)+'">Edit</button></div></article>').join('')
+    :'<div class="empty">No routines yet. Tap <b>Create a routine</b>, or open any lift you’ve logged and tap <b>Save as routine</b>.</div>';
+}
+$('#rtWeek').addEventListener('change',ev=>{
+  const sel=ev.target.closest('select[data-wd]');if(!sel)return;
+  const d=+sel.dataset.wd,id=sel.value;
+  routineList().forEach(r=>{const has=(r.days||[]).includes(d),want=r.id===id;
+    if(has&&!want){r.days=r.days.filter(x=>x!==d);saveRoutine(r)}
+    if(!has&&want){r.days=(r.days||[]).concat(d);saveRoutine(r)}});
+  render();status(id?state.routines.get(id).name+' is now planned for every '+LONGDOW[d]+'.':LONGDOW[d]+' is now a rest day.');
+});
+$('#rtView').addEventListener('click',ev=>{const b=ev.target.closest('[data-newroutine]');if(b)openRoutine(null)});
 /* ---------- exercise picker ---------- */
 let pickGroup='All';
 function openPicker(){$('#picker').hidden=false;$('#pkSearch').value='';$('#pkNew').hidden=true;renderPicker();setTimeout(()=>$('#pkSearch').focus(),50)}
@@ -754,12 +809,13 @@ function renderPRs(){
 }
 
 function render(){
-  const h=location.hash,view=h==='#week'?'week':h==='#prs'?'prs':'log';
-  [['tabLog','log'],['tabWeek','week'],['tabPrs','prs']].forEach(([id,v])=>$('#'+id).setAttribute('aria-current',view===v?'page':'false'));
-  $('#logView').hidden=view!=='log';$('#weekView').hidden=view!=='week';$('#prView').hidden=view!=='prs';$('#weekSec').hidden=view==='prs';
+  const h=location.hash,view=h==='#week'?'week':h==='#prs'?'prs':h==='#routines'?'routines':'log';
+  [['tabLog','log'],['tabWeek','week'],['tabRt','routines'],['tabPrs','prs']].forEach(([id,v])=>$('#'+id).setAttribute('aria-current',view===v?'page':'false'));
+  $('#logView').hidden=view!=='log';$('#weekView').hidden=view!=='week';$('#prView').hidden=view!=='prs';$('#rtView').hidden=view!=='routines';$('#weekSec').hidden=view==='prs'||view==='routines';
   document.querySelectorAll('[data-add]').forEach(b=>b.disabled=state.mode==='connecting');
   computePRs();
   if(view==='prs'){renderPRs();return}
+  if(view==='routines'){renderRoutines();return}
   renderStrip();
   if(view==='log')renderDay();else renderWeek();
 }
@@ -790,6 +846,7 @@ function plannedCards(ds){
     '<div class="acts"><button data-skipplan="'+esc(r.id)+'">Edit routine</button><button class="go" data-startroutine="'+esc(r.id)+'">'+(past?'Log it':'Start workout')+'</button></div></article>').join('');
 }
 function renderDay(){
+  $('#rtTip').innerHTML=state.mode!=='connecting'&&!state.routines.size?'<div class="tip"><span>Lift the same workouts each week? Save them as routines and plan your days.</span><a href="#routines">Set up routines</a></div>':'';
   const d=parseYmd(state.day),list=onDay(state.day),isToday=state.day===ymd(new Date());
   $('#dayTitle').textContent=isToday?'Today':LONGDOW[d.getDay()];
   $('#daySub').textContent=nice(d)+(list.length?' · '+daySummary(list):'');
@@ -850,7 +907,7 @@ function openForm(type,entry){
   $('#fBody').innerHTML=body;$('#sheet').hidden=false;document.querySelectorAll('#exBlocks .exb').forEach(renumber);
   updatePace();
   $('#form .save').textContent='Save workout';$('#form').classList.remove('rform');
-  if(e.type==='lift'&&!entry){const p=routinesFor(e.date);if(p.length&&!liftLogged(e.date)){useRoutine(p[0].id);return}if(!state.routines.size){openPicker();return}}
+  if(e.type==='lift'&&!entry){const p=routinesFor(e.date);if(p.length&&!liftLogged(e.date)){useRoutine(p[0].id);return}}
   const first=$('#fBody input[name=exn], #fBody select, #fBody input[name=title]');if(first)first.focus();
 }
 function updatePace(){const p=$('#pace');if(!p)return;const f=$('#form');p.textContent=paceOf(num(f.dist.value),toSec(f.time.value))||'—'}
@@ -882,7 +939,7 @@ document.addEventListener('click',ev=>{
   if(b.dataset.day){state.day=b.dataset.day;render();return}
   if(b.dataset.add){openForm(b.dataset.add);return}
   if(b.dataset.edit){const e=state.entries.get(b.dataset.edit);if(e)openForm(e.type,e);return}
-  if(b.dataset.startroutine){openForm('lift');useRoutine(b.dataset.startroutine);return}
+  if(b.dataset.startroutine){if(location.hash==='#routines'){state.day=ymd(new Date());location.hash='#log'}openForm('lift');useRoutine(b.dataset.startroutine);return}
   if(b.dataset.skipplan){const r=state.routines.get(b.dataset.skipplan);if(r)openRoutine(r);return}
   if(b.dataset.asroutine){const e=state.entries.get(b.dataset.asroutine);if(e)openRoutine(null,e.data.ex,e.title||liftHead(e));return}
   if(b.dataset.del){
