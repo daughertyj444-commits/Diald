@@ -177,8 +177,28 @@ button:disabled{opacity:.45;cursor:default}
 #copyText{width:100%;min-height:180px;margin-top:10px;font:14px/1.4 ui-monospace,monospace;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card)}
 </style>
 <main id="weekView" hidden>
+  <style>
+  .seg{display:flex;gap:4px;background:var(--card);padding:4px;border-radius:12px;margin:18px 0 0}
+  .seg button{flex:1;border:0;background:transparent;min-height:40px;color:var(--mute)}
+  .seg button[aria-pressed=true]{background:var(--ink);color:var(--on)}
+  .mix{display:flex;gap:6px;flex-wrap:wrap;margin:-8px 0 14px}
+  .mix span{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;background:var(--card);font-size:14px;font-weight:600}
+  .mix i{width:9px;height:9px;border-radius:50%}
+  .sumcard{border-radius:14px;background:var(--card);padding:14px;margin-top:14px}
+  .sumcard h3{font-size:22px;font-weight:800;margin-bottom:6px}
+  .sumcard textarea{width:100%;min-height:110px;font-size:16px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);resize:vertical}
+  .aiout{white-space:pre-wrap;line-height:1.6;margin:8px 0 0}
+  .aimeta{font-size:13px;color:var(--mute);margin-top:8px}
+  .aigo{width:100%;margin-top:12px;min-height:50px;background:var(--lift);color:var(--on);border:0;font-size:16px}
+  </style>
+  <div class="seg" role="group" aria-label="Week view"><button data-wtab="days" aria-pressed="true">Days</button><button data-wtab="summary" aria-pressed="false">Summary</button></div>
   <div class="totals" id="totals"></div>
-  <div id="weekDays"></div>
+  <div class="mix" id="mix"></div>
+  <div id="wkDaysPane"><div id="weekDays"></div></div>
+  <div id="wkSumPane" hidden>
+    <section class="sumcard"><h3>Your notes for this week</h3><p class="hint">How the week felt, sleep, soreness, goals. These go into your AI summary.</p><textarea id="wkNotes" aria-label="Your notes for this week" placeholder="Felt strong on bench, legs still sore from Saturday…"></textarea><div class="aimeta" id="wkNoteSaved"></div></section>
+    <section class="sumcard"><h3>AI summary</h3><p class="aiout" id="aiOut"></p><div class="aimeta" id="aiMeta"></div><button class="aigo" id="aiGo">Write my summary</button><p class="hint" style="margin-top:8px">Written by Google’s Gemini AI from this week’s workouts and notes. It can make mistakes.</p></section>
+  </div>
   <div class="copyrow"><button id="copyBtn">Copy week summary</button></div>
   <textarea id="copyText" hidden readonly aria-label="Week summary text"></textarea>
 </main>
@@ -401,9 +421,9 @@ table.prs{width:100%;border-collapse:collapse}
 
 
 <script type="module">
-import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,signOut} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,setDoc,deleteDoc,onSnapshot,writeBatch} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,signOut} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
+import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,setDoc,deleteDoc,onSnapshot,writeBatch} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 {
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -425,7 +445,7 @@ const RUNK=['Easy','Tempo','Intervals','Long','Recovery','Race'];
 const HYK=['Full simulation','Half simulation','Station work','Compromised running','Other'];
 const STATIONS=['SkiErg 1000m','Sled push 50m','Sled pull 50m','Burpee broad jumps 80m','Row 1000m','Farmers carry 200m','Sandbag lunges 100m','Wall balls 100'];
 
-const state={entries:new Map(),custom:new Map(),routines:new Map(),day:ymd(new Date()),mode:'connecting',editing:null};
+const state={entries:new Map(),custom:new Map(),routines:new Map(),weeknotes:new Map(),aisums:new Map(),day:ymd(new Date()),mode:'connecting',editing:null};
 let col=null,fdb=null,uidCur=null;
 const LS='trainlog.v1';
 const status=(t,err)=>{const s=$('#status');s.textContent=t||'';s.classList.toggle('err',!!err)};
@@ -758,6 +778,95 @@ $('#addWorkout').addEventListener('click',()=>{$('#chooser').hidden=false;const 
 $('#chClose').addEventListener('click',()=>{$('#chooser').hidden=true});
 $('#chooser').addEventListener('click',ev=>{if(ev.target.id==='chooser')$('#chooser').hidden=true});
 
+/* ---------- week summary: notes + AI recap ---------- */
+let fbApp=null,aiModel=null,wtab='days';
+const weekKey=()=>ymd(monday(parseYmd(state.day)));
+function weekFacts(){
+  const wk=weekData(),all=wk.flatMap(x=>x.list),ids=new Set(all.map(e=>e.id));
+  const prs=PR.events.filter(v=>ids.has(v.id));
+  const lines=['Week of '+nice(wk[0].d)+' to '+nice(wk[6].d)+'. Today is '+nice(new Date())+'.','Totals: '+$('#totals').innerText.replace(/\n(?=\S)/g,' ').replace(/\s*\n\s*/g,'; ')];
+  if(prs.length)lines.push('New personal records: '+prs.map(v=>v.label+' '+v.text).join('; ')+'.');
+  wk.forEach(({d,list})=>{
+    const ds=ymd(d),plan=routinesFor(ds).map(r=>r.name);
+    if(!list.length){const fut=ds>ymd(new Date());lines.push(nice(d)+': '+(fut?'not happened yet'+(plan.length?' (planned: '+plan.join(', ')+')':''):'rest'+(plan.length?' (had planned '+plan.join(', ')+', not done)':''))+'.');return}
+    lines.push(nice(d)+':');
+    list.forEach(e=>{const s=describe(e);lines.push('- '+TYPES[e.type]+': '+s.head+(s.meta?' ('+s.meta+')':'')+(s.lines.length?'. '+s.lines.join('; '):'')+(e.notes?'. Their note: "'+e.notes+'"':''))});
+    if(plan.length&&!list.some(e=>e.type==='lift'))lines.push('- Planned lift not done: '+plan.join(', '));
+  });
+  const n=state.weeknotes.get(weekKey());
+  if(n&&n.text)lines.push('The athlete’s own notes about this week: "'+n.text+'"');
+  return {text:lines.join('\n'),count:all.length,sig:hash(lines.join('|'))};
+}
+function quickSummary(){
+  const wk=weekData(),all=wk.flatMap(x=>x.list),ids=new Set(all.map(e=>e.id));
+  if(!all.length)return 'No workouts logged this week yet.';
+  const by={};all.forEach(e=>by[TYPES[e.type]]=(by[TYPES[e.type]]||0)+1);
+  const days=wk.filter(x=>x.list.length).length,prs=PR.events.filter(v=>ids.has(v.id));
+  const missed=wk.filter(x=>routinesFor(ymd(x.d)).length&&!x.list.some(e=>e.type==='lift')&&ymd(x.d)<ymd(new Date())).length;
+  const n=state.weeknotes.get(weekKey());
+  return ['You trained on '+days+' of 7 days: '+Object.entries(by).map(([k,v])=>v+' '+k.toLowerCase()).join(', ')+'.',
+    prs.length?'New PRs: '+prs.map(v=>v.label+' ('+v.text+')').join(', ')+'.':'No new PRs this week.',
+    missed?missed+' planned lift day'+(missed>1?'s were':' was')+' missed.':'',
+    n&&n.text?'Your notes: '+n.text:''].filter(Boolean).join('\n\n');
+}
+async function getModel(name){
+  const m=await import('https://www.gstatic.com/firebasejs/13.4.0/firebase-ai.js');
+  return m.getGenerativeModel(m.getAI(fbApp,{backend:new m.GoogleAIBackend()}),{model:name});
+}
+async function writeSummary(){
+  const btn=$('#aiGo'),out=$('#aiOut');
+  const f=weekFacts();
+  if(!f.count&&!(state.weeknotes.get(weekKey())||{}).text){out.textContent='Log a workout or add notes for this week first.';return}
+  btn.disabled=true;btn.textContent='Writing…';out.textContent='';$('#aiMeta').textContent='';
+  const prompt='You are a supportive, knowledgeable training coach. Write a weekly training review for this athlete using ONLY the facts below. '+
+    'Do not invent numbers, workouts or feelings. Plain text, no markdown symbols like ** or #. 120 to 220 words. Use these short sections, each starting on its own line with the label followed by a colon: '+
+    'Overview, Highlights, From your notes, Next week. In "From your notes", reflect what their workout notes and weekly notes say (say there are no notes if there are none). '+
+    'In "Next week", give two or three specific, practical suggestions based on the data. No medical advice.\n\nFACTS:\n'+f.text;
+  let text='',err=null;
+  for(const name of ['gemini-4-hydrogen','gemini-2.5-flash']){
+    try{const model=await getModel(name);const r=await model.generateContent(prompt);text=r.response.text();break}
+    catch(e){err=e;if(!/not.?found|404|unsupported model|is not supported/i.test(String(e&&e.message)))break}
+  }
+  btn.disabled=false;
+  if(!text){
+    const msg=String(err&&(err.code||err.message)||'');
+    const setup=/api-not-enabled|PERMISSION|403|not been used|disabled|app-check|AppCheck|firebasevertexai|generativelanguage/i.test(msg);
+    out.textContent=(setup?'AI summaries aren’t switched on in your Firebase project yet. In the Firebase console go to AI services → AI Logic → Get started, and choose the Gemini Developer API (the free option). Then tap the button again.':
+      /network|fetch|offline/i.test(msg)?'You’re offline. Try again when you have a connection.':'The AI couldn’t write a summary right now ('+msg.slice(0,120)+').')+'\n\nQuick summary in the meantime:\n\n'+quickSummary();
+    btn.textContent='Try again';return;
+  }
+  text=text.replace(/\*\*/g,'').replace(/^#+\s*/gm,'').trim();
+  const doc={id:'aisum-'+weekKey(),type:'aisum',week:weekKey(),text,sig:f.sig,count:f.count,created:Date.now()};
+  state.aisums.set(doc.week,doc);if(col)col.doc(doc.id).set(doc).catch(()=>{});
+  renderSummary();
+}
+function renderSummary(){
+  const wkKey=weekKey(),n=state.weeknotes.get(wkKey),s=state.aisums.get(wkKey);
+  const ta=$('#wkNotes');if(document.activeElement!==ta)ta.value=n?n.text:'';
+  $('#wkNoteSaved').textContent=n&&n.text?'Saved':'';
+  const f=weekFacts();
+  if(s){
+    $('#aiOut').textContent=s.text;
+    const d=new Date(s.created);
+    $('#aiMeta').textContent='Written '+nice(d)+', '+d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+(s.sig!==f.sig?' · Your week has changed since then. Tap Rewrite to update it.':'');
+    $('#aiGo').textContent='Rewrite summary';
+  }else{
+    $('#aiOut').textContent=f.count?'Tap the button to get a written review of your week, including what you wrote in your notes.':'Nothing logged this week yet.';
+    $('#aiMeta').textContent='';$('#aiGo').textContent='Write my summary';
+  }
+  $('#aiGo').disabled=state.mode==='connecting';
+}
+let noteTimer=null;
+function saveWeekNote(){
+  const text=$('#wkNotes').value.trim(),wkKey=weekKey(),old=state.weeknotes.get(wkKey);
+  if((old?old.text:'')===text)return;
+  const doc={id:'weeknote-'+wkKey,type:'weeknote',week:wkKey,text,updated:Date.now()};
+  state.weeknotes.set(wkKey,doc);if(col)col.doc(doc.id).set(doc).then(()=>{$('#wkNoteSaved').textContent='Saved'}).catch(()=>status('Couldn’t save your notes. Try again.',true));
+}
+$('#wkNotes').addEventListener('input',()=>{$('#wkNoteSaved').textContent='Saving…';clearTimeout(noteTimer);noteTimer=setTimeout(saveWeekNote,800)});
+$('#wkNotes').addEventListener('blur',()=>{clearTimeout(noteTimer);saveWeekNote()});
+$('#aiGo').addEventListener('click',writeSummary);
+document.querySelectorAll('[data-wtab]').forEach(b=>b.addEventListener('click',()=>{wtab=b.dataset.wtab;render()}));
 /* ---------- exercise picker ---------- */
 let pickGroup='All';
 function openPicker(){$('#picker').hidden=false;$('#pkSearch').value='';$('#pkNew').hidden=true;renderPicker();setTimeout(()=>$('#pkSearch').focus(),50)}
@@ -960,10 +1069,23 @@ function renderWeek(){
   const vol=all.filter(e=>e.type==='lift').reduce((a,e)=>a+volume(e),0);
   const hy=all.filter(e=>e.type==='hyrox');
   const act=all.reduce((a,e)=>a+activeSec(e),0);
-  const tiles=[['',all.length,'sessions'],['',act>=3600?(act/3600).toFixed(1)+'h':Math.round(act/60)+'m','active time'],['r',mi.toFixed(1),'run miles'],['l',vol>=10000?Math.round(vol/1000)+'k':Math.round(vol).toLocaleString(),'lb lifted'],['',hy.length,'Hyrox sessions']];
+  const sum=(t,f)=>all.filter(e=>e.type===t).reduce((a,e)=>a+num(f(e)),0),has=t=>all.some(e=>e.type===t);
+  const tiles=[['',all.length,'sessions'],['',act>=3600?(act/3600).toFixed(1)+'h':Math.round(act/60)+'m','active time']];
+  if(has('lift'))tiles.push(['l',vol>=10000?Math.round(vol/1000)+'k':Math.round(vol).toLocaleString(),'lb lifted']);
+  if(has('run'))tiles.push(['r',mi.toFixed(1),'run miles']);
+  if(has('bike'))tiles.push(['',sum('bike',e=>e.data.dist).toFixed(1),'ride miles']);
+  if(has('swim'))tiles.push(['',Math.round(sum('swim',e=>e.data.dist)).toLocaleString(),(all.find(e=>e.type==='swim').data.unit||'yd')+' swum']);
+  if(has('walk')||has('hike'))tiles.push(['',(sum('walk',e=>e.data.dist)+sum('hike',e=>e.data.dist)).toFixed(1),'miles walked/hiked']);
+  if(has('row'))tiles.push(['',Math.round(sum('row',e=>e.data.dist)).toLocaleString(),'m rowed']);
+  if(hy.length)tiles.push(['',hy.length,'Hyrox sessions']);
   const wkIds=new Set(all.map(e=>e.id)),wkPRs=PR.events.filter(v=>wkIds.has(v.id));
   tiles.push(['',wkPRs.length,'new PRs']);
   $('#totals').innerHTML=tiles.map(t=>'<div class="tot '+t[0]+'"><div class="big">'+esc(t[1])+'</div><span>'+t[2]+'</span></div>').join('');
+  const cnt={};all.forEach(e=>cnt[e.type]=(cnt[e.type]||0)+1);
+  $('#mix').innerHTML=TYPE_ORDER.filter(t=>cnt[t]).map(t=>'<span><i class="d-'+t+'"></i>'+cnt[t]+' '+esc(TYPES[t])+'</span>').join('');
+  document.querySelectorAll('[data-wtab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.wtab===wtab)));
+  $('#wkDaysPane').hidden=wtab!=='days';$('#wkSumPane').hidden=wtab!=='summary';$('.copyrow').hidden=wtab!=='days';
+  if(wtab==='summary')renderSummary();
   $('#weekDays').innerHTML=wk.map(({d,list})=>'<section class="wday"><header><h3>'+esc(nice(d))+'</h3><span class="sum">'+esc(daySummary(list))+'</span></header>'+
     (list.length?list.map(e=>{const s=describe(e);return '<div class="item t-'+e.type+'"><b>'+esc(TYPES[e.type]+': '+s.head)+(PR.ids.has(e.id)?'<span class="prbadge">New PR</span>':'')+'</b>'+
       (s.lines.length?'<div>'+esc(s.lines.join('; '))+'</div>':'')+(s.meta?'<div>'+esc(s.meta)+'</div>':'')+(e.notes?'<p class="note">'+esc(e.notes)+'</p>':'')+'</div>'}).join(''):'<div class="rest">'+(routinesFor(ymd(d)).length?'Planned: '+esc(routinesFor(ymd(d)).map(r=>r.name).join(', '))+(ymd(d)<ymd(new Date())?' (not logged)':''):'No training logged.')+'</div>')+(list.length&&!list.some(e=>e.type==='lift')&&routinesFor(ymd(d)).length?'<div class="rest">Planned lift not logged: '+esc(routinesFor(ymd(d)).map(r=>r.name).join(', '))+'</div>':'')+'</section>').join('');
@@ -973,6 +1095,7 @@ function weekText(){
   const wk=weekData(),out=['Training week of '+nice(wk[0].d),''];
   const ids=new Set(wk.flatMap(x=>x.list).map(e=>e.id)),prs=PR.events.filter(v=>ids.has(v.id));
   if(prs.length){out.push('New PRs:');prs.forEach(v=>out.push('  '+v.label+': '+v.text));out.push('')}
+  const wn=state.weeknotes.get(ymd(wk[0].d));if(wn&&wn.text){out.push('My notes: '+wn.text);out.push('')}
   wk.forEach(({d,list})=>{
     out.push(nice(d)+' — '+daySummary(list));
     list.forEach(e=>{const s=describe(e);out.push('  '+TYPES[e.type]+': '+s.head+(s.meta?' ('+s.meta+')':''));s.lines.forEach(l=>out.push('    '+l));if(e.notes)out.push('    Notes: '+e.notes)});
@@ -1178,7 +1301,7 @@ document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!$('#isheet').hid
 
 /* ---------- backup and restore ---------- */
 $('#exportBtn').addEventListener('click',()=>{
-  const json=JSON.stringify({app:'training-log',version:1,exported:new Date().toISOString(),entries:[...state.entries.values(),...state.custom.values(),...state.routines.values()]});
+  const json=JSON.stringify({app:'training-log',version:1,exported:new Date().toISOString(),entries:[...state.entries.values(),...state.custom.values(),...state.routines.values(),...state.weeknotes.values(),...state.aisums.values()]});
   const name='diald-backup-'+ymd(new Date())+'.json';
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([json],{type:'application/json'}));a.download=name;
   document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
@@ -1187,6 +1310,7 @@ $('#exportBtn').addEventListener('click',()=>{
 async function restoreFrom(text){
   let obj;try{obj=JSON.parse(text)}catch(e){status('That isn’t a Diald backup.',true);return}
   const list=(Array.isArray(obj)?obj:obj&&obj.entries)||[];
+  list.filter(e=>e&&(e.type==='weeknote'||e.type==='aisum')&&e.week&&e.id).forEach(e=>{const m=e.type==='weeknote'?state.weeknotes:state.aisums;if(!m.has(e.week)){m.set(e.week,e);if(col)col.doc(e.id).set(e).catch(()=>{})}});
   list.filter(e=>e&&e.type==='routine'&&e.id&&!state.routines.has(e.id)).forEach(e=>{state.routines.set(e.id,e);if(col)col.doc(e.id).set(e).catch(()=>{})});
   list.filter(e=>e&&e.type==='exdef'&&e.name&&!state.custom.has(nk(e.name))).forEach(e=>{state.custom.set(nk(e.name),e);if(col)col.doc(e.id).set(e).catch(()=>{})});
   const valid=list.filter(e=>e&&typeof e.id==='string'&&TYPES[e.type]&&/^\d{4}-\d{2}-\d{2}$/.test(e.date||''));
@@ -1206,7 +1330,7 @@ const authErr=c=>({'auth/invalid-credential':'Wrong email or password.','auth/wr
 if(!cfg.apiKey||/PASTE/i.test(cfg.apiKey)){
   show('gate');$('#gateIntro').textContent='Setup needed: paste your Firebase settings into config.js (README step 2).';$('#authForm').hidden=true;
 }else{
-  const fb=initializeApp(cfg),auth=getAuth(fb);
+  const fb=initializeApp(cfg),auth=getAuth(fb);fbApp=fb;
   fdb=initializeFirestore(fb,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()}),ignoreUndefinedProperties:true});
   let unsub=null;
   const msg=t=>{$('#aMsg').textContent=t||''};
@@ -1225,8 +1349,8 @@ if(!cfg.apiKey||/PASTE/i.test(cfg.apiKey)){
     $('#acctEmail').textContent='Signed in as '+(u.email||'you')+'. Your log is private to this account.';
     state.mode='connecting';status('Loading your workouts…');show('app');render();
     unsub=onSnapshot(collection(fdb,'users',u.uid,'workouts'),{includeMetadataChanges:true},snap=>{
-      state.entries.clear();state.custom.clear();state.routines.clear();
-      snap.docs.forEach(d=>{const v=d.data();if(!v||!v.id)return;if(v.type==='exdef'){state.custom.set(nk(v.name),v);return}if(v.type==='routine'){state.routines.set(v.id,v);return}state.entries.set(v.id,{...v,data:{...(v.data||{})}})});
+      state.entries.clear();state.custom.clear();state.routines.clear();state.weeknotes.clear();state.aisums.clear();
+      snap.docs.forEach(d=>{const v=d.data();if(!v||!v.id)return;if(v.type==='exdef'){state.custom.set(nk(v.name),v);return}if(v.type==='routine'){state.routines.set(v.id,v);return}if(v.type==='weeknote'){state.weeknotes.set(v.week,v);return}if(v.type==='aisum'){state.aisums.set(v.week,v);return}state.entries.set(v.id,{...v,data:{...(v.data||{})}})});
       state.mode='synced';
       status(snap.metadata.fromCache?'Offline. Changes save on this device and sync when you’re back online.':snap.metadata.hasPendingWrites?'Saving…':'Synced');
       render();
