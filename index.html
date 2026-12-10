@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f4bff">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Diald">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Diald</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: direct, coach-like, quick to use between sets
+   IDEA: the gym whiteboard / training journal: a week laid out in columns, each session chalked in its colour
+   PICTURE: the live week strip and the day's workout cards are the picture
+   COLOUR and TYPE: white ground, ink; lift cobalt, run orange, Hyrox yellow; Archivo condensed heavy + Inter
+   LAYOUT: one centred column up to 760px; header, tabs, week strip, day list; sheet for forms */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1216);--ink:light-dark(#111418,#eef1f5);--mute:light-dark(#5b6370,#9aa3ae);--line:light-dark(#e2e5ea,#272d36);--card:light-dark(#f4f5f7,#171b21);--lift:light-dark(#1f4bff,#7390ff);--run:light-dark(#e8501a,#ff7a45);--hyrox:light-dark(#e0b300,#ffd84d);--on:light-dark(#ffffff,#0f1216)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:Archivo,Inter,sans-serif;font-stretch:80%;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--lift);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+.wrap{max-width:760px;margin:0 auto;padding:env(safe-area-inset-top) max(4vw,14px,env(safe-area-inset-right)) calc(64px + env(safe-area-inset-bottom)) max(4vw,14px,env(safe-area-inset-left))}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script src="config.js"></script>
+</head>
+<body>
+<style>
+.gate{min-height:100vh;display:grid;place-items:center;padding:calc(24px + env(safe-area-inset-top)) max(5vw,16px) 24px}
+.gate .box{width:min(420px,100%)}
+.gate h1{font-size:46px;font-weight:900;margin-bottom:6px}
+.gate p{color:var(--mute)}
+.gate .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:6px}
+.gate .row2 .save{margin:0}
+.gate .link{background:none;border:0;color:var(--lift);padding:0;margin-top:8px}
+.gate .msg{min-height:1.5em;color:var(--run);font-size:14px;margin:6px 0 0}
+.boot{min-height:100vh;display:grid;place-items:center;color:var(--mute)}
+</style>
+<div class="boot" id="boot">Loading Diald…</div>
+<script>setTimeout(function(){var b=document.getElementById('boot');if(b&&!b.hidden)b.textContent='Couldn\u2019t load the app. Check your connection, then close and reopen it.'},15000)</script>
+<div class="gate" id="gate" hidden>
+  <div class="box">
+    <h1>Diald</h1>
+    <p id="gateIntro">Sign in to sync your training between your phone and computer.</p>
+    <form id="authForm" novalidate>
+      <label class="fld"><span>Email</span><input type="email" id="aEmail" autocomplete="username" required></label>
+      <label class="fld"><span>Password (6+ characters)</span><input type="password" id="aPass" autocomplete="current-password" minlength="6" required></label>
+      <p class="msg" id="aMsg" role="status"></p>
+      <div class="row2"><button type="submit" class="save">Sign in</button><button type="button" id="aCreate">Create account</button></div>
+      <button type="button" class="link" id="aForgot">Forgot password?</button>
+    </form>
+  </div>
+</div>
+<div class="wrap" id="app" hidden>
+
+<style>
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:22px 0 14px;flex-wrap:wrap}
+.top h1{font-size:clamp(34px,7vw,48px);font-weight:900;letter-spacing:-.01em}
+.tabs{display:flex;gap:6px;background:var(--card);padding:4px;border-radius:12px}
+.tabs a{display:flex;align-items:center;min-height:40px;padding:0 16px;border-radius:9px;color:var(--mute);text-decoration:none;font-weight:600}
+.tabs a[aria-current=page]{background:var(--ink);color:var(--on)}
+.status{font-size:14px;color:var(--mute);min-height:0;margin:0 0 8px}
+.status.err{color:var(--run)}
+</style>
+<header class="top">
+  <h1>Diald</h1>
+  <nav class="tabs" aria-label="Views"><a id="tabLog" href="#log">Day</a><a id="tabWeek" href="#week">Week</a><a id="tabPrs" href="#prs">PRs</a></nav>
+</header>
+<p class="status" id="status">Connecting to your saved workouts…</p>
+
+<style>
+.weekbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0 10px}
+.weekbar h2{font-size:22px;font-weight:800}
+.weekbar .nav{display:flex;gap:6px}
+.weekbar .nav button{width:44px;padding:0;font-size:20px}
+.strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.strip button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 10px;min-height:76px;background:var(--card);border:2px solid transparent}
+.strip .dow{font-size:12px;color:var(--mute);font-weight:600}
+.strip .num{font-family:Archivo,sans-serif;font-stretch:80%;font-size:24px;font-weight:800;line-height:1}
+.strip .dots{display:flex;gap:3px;height:8px}
+.strip .dots i{width:8px;height:8px;border-radius:50%}
+.strip button.today .num{color:var(--lift)}
+.strip button[aria-pressed=true]{border-color:var(--ink);background:var(--bg)}
+.d-lift{background:var(--lift)}.d-run{background:var(--run)}.d-hyrox{background:var(--hyrox)}
+</style>
+<section aria-label="Week" id="weekSec">
+  <div class="weekbar"><h2 id="weekLabel">This week</h2><div class="nav"><button id="prevWk" aria-label="Previous week">‹</button><button id="thisWk">Today</button><button id="nextWk" aria-label="Next week">›</button></div></div>
+  <div class="strip" id="strip"></div>
+</section>
+
+<style>
+.banner{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:16px 0 0;padding:12px 14px;border-radius:12px;background:var(--ink);color:var(--on);flex-wrap:wrap}
+.banner button{background:var(--hyrox);color:#111418;border:0}
+.dayhead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:22px 0 12px;flex-wrap:wrap}
+.dayhead h2{font-size:30px;font-weight:900}
+.adds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:16px}
+.adds button{border:0;color:#fff;font-size:17px;min-height:52px}
+.adds .a-lift{background:var(--lift);color:var(--on)}.adds .a-run{background:var(--run);color:var(--on)}.adds .a-hyrox{background:var(--hyrox);color:#111418}
+.entry{position:relative;background:var(--card);border-radius:14px;padding:14px 16px 12px 20px;margin-bottom:10px;overflow:hidden}
+.entry::before{content:"";position:absolute;inset:0 auto 0 0;width:6px}
+.t-lift::before{background:var(--lift)}.t-run::before{background:var(--run)}.t-hyrox::before{background:var(--hyrox)}
+.entry .tag{font-size:13px;font-weight:600;color:var(--mute)}
+.entry h3{font-size:22px;font-weight:800;margin:2px 0 6px}
+.entry ul{margin:0;padding:0;list-style:none}
+.entry li{padding:2px 0}
+.entry .meta{font-weight:600;margin-top:4px}
+.note{margin:8px 0 0;padding:8px 10px;border-left:3px solid var(--line);color:var(--mute);white-space:pre-wrap;font-style:italic}
+.acts{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+.acts button{min-height:38px;font-size:14px;background:transparent}
+.acts button[data-armed]{background:var(--run);color:#fff;border-color:var(--run)}
+.imports{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:14px}
+@media(max-width:420px){.imports{grid-template-columns:minmax(0,1fr)}}
+.importbtn{width:100%;background:transparent;border:2px dashed var(--run);color:var(--run)}
+.importbtn.hevy{border-color:var(--lift);color:var(--lift)}
+.empty{padding:28px 16px;text-align:center;color:var(--mute);border:2px dashed var(--line);border-radius:14px}
+</style>
+<main id="logView">
+  <div id="banner"></div>
+  <div class="dayhead"><h2 id="dayTitle">Today</h2><span id="daySub" class="status"></span></div>
+  <div class="adds">
+    <button class="a-lift" data-add="lift">+ Lift</button>
+    <button class="a-run" data-add="run">+ Run</button>
+    <button class="a-hyrox" data-add="hyrox">+ Hyrox</button>
+  </div>
+  <div id="dayList"></div>
+  <div class="imports">
+    <button class="importbtn" id="openImport">Import from Garmin (CSV)</button>
+  </div>
+  <style>
+  .acct{margin-top:22px;border-top:1px solid var(--line);padding-top:12px}
+  .acct summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+  .acct p{color:var(--mute);font-size:14px;margin:4px 0 10px}
+  .acct .imports{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  @media(max-width:420px){.acct .imports{grid-template-columns:minmax(0,1fr)}}
+  .filebtn{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:10px;font-weight:600;cursor:pointer;text-align:center}
+  .filebtn:focus-within{outline:3px solid var(--lift);outline-offset:2px}
+  </style>
+  <details class="acct">
+    <summary>Account and backup</summary>
+    <p id="acctEmail"></p>
+    <div class="imports">
+      <button class="importbtn hevy" id="exportBtn">Download backup</button>
+      <label class="importbtn hevy filebtn">Restore from backup file<input type="file" id="restoreFile" accept=".json,application/json" style="position:absolute;opacity:0;width:1px;height:1px"></label>
+    </div>
+    <p style="margin-top:12px">Or paste a backup you copied:</p>
+    <textarea id="restoreText" aria-label="Paste backup" style="width:100%;min-height:90px;font:13px/1.4 ui-monospace,monospace;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card)"></textarea>
+    <div class="imports" style="margin-top:8px"><button class="importbtn hevy" id="restorePaste">Restore pasted backup</button><button class="importbtn" id="signOutBtn">Sign out</button></div>
+  </details>
+
+</main>
+
+<style>
+.totals{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:20px 0}
+.tot{background:var(--card);border-radius:12px;padding:12px}
+.tot .big{font-size:clamp(24px,5vw,34px);font-weight:900;white-space:nowrap}
+.tot span{font-size:13px;color:var(--mute)}
+.tot.l .big{color:var(--lift)}.tot.r .big{color:var(--run)}
+@media(max-width:640px){.totals{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:400px){.totals{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.wday{border-top:1px solid var(--line);padding:14px 0}
+.wday header{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.wday h3{font-size:22px;font-weight:800}
+.wday .sum{font-size:14px;color:var(--mute);font-weight:600}
+.wday .item{margin:8px 0 0 0;padding-left:12px;border-left:4px solid var(--line)}
+.wday .item.t-lift{border-color:var(--lift)}.wday .item.t-run{border-color:var(--run)}.wday .item.t-hyrox{border-color:var(--hyrox)}
+.wday .item b{display:block}
+.wday .rest{color:var(--mute);margin-top:4px}
+.copyrow{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+#copyText{width:100%;min-height:180px;margin-top:10px;font:14px/1.4 ui-monospace,monospace;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card)}
+</style>
+<main id="weekView" hidden>
+  <div class="totals" id="totals"></div>
+  <div id="weekDays"></div>
+  <div class="copyrow"><button id="copyBtn">Copy week summary</button></div>
+  <textarea id="copyText" hidden readonly aria-label="Week summary text"></textarea>
+</main>
+
+<style>
+.prbadge{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:99px;background:var(--hyrox);color:#111418;font-size:12px;font-weight:700;vertical-align:middle}
+.prsec{margin:24px 0 0}
+.prsec h2{font-size:28px;font-weight:900;margin-bottom:8px}
+.prsec p.hint{margin:-4px 0 10px;font-size:14px;color:var(--mute)}
+.recent{display:grid;gap:8px}
+.recent button{display:flex;justify-content:space-between;gap:10px;align-items:center;text-align:left;min-height:56px;font-weight:500;border-left:6px solid var(--hyrox)}
+.recent b{font-weight:700}.recent span{color:var(--mute);font-size:14px;white-space:nowrap}
+table.prs{width:100%;border-collapse:collapse}
+.prs th{text-align:left;font-size:13px;color:var(--mute);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line)}
+.prs td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.prs td.n{text-align:right;font-weight:700;white-space:nowrap}.prs th.n{text-align:right}
+.prs td small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.prs a{color:inherit}
+@media(max-width:600px){.prs td.n{text-align:start}}
+</style>
+<main id="prView" hidden>
+  <section class="prsec"><h2>New in the last 30 days</h2><div class="recent" id="prRecent"></div></section>
+  <section class="prsec"><h2>Lifts</h2><p class="hint">Heaviest working set per exercise, plus an estimated 1-rep max from your best set of 12 reps or fewer.</p><div id="prLifts"></div></section>
+  <section class="prsec"><h2>Runs</h2><p class="hint">Runs between the full distance and 10% longer count, with the time scaled to the exact distance using that run's average pace.</p><div id="prRuns"></div></section>
+  <section class="prsec"><h2>Hyrox</h2><div id="prHyrox"></div></section>
+</main>
+</div>
+
+<style>
+.sheet{position:fixed;inset:0;background:rgb(0 0 0/.45);display:flex;align-items:flex-end;justify-content:center;z-index:10}
+.sheet[hidden]{display:none}
+.panel{background:var(--bg);width:min(640px,100%);max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px max(4vw,14px) 20px}
+@media(min-width:700px){.sheet{align-items:center}.panel{border-radius:18px}}
+.panel header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.panel h2{font-size:28px;font-weight:900}
+.fld{display:block;margin:10px 0}
+.fld>span{display:block;font-size:14px;font-weight:600;color:var(--mute);margin-bottom:4px}
+.fld input,.fld select,.fld textarea,.row input{width:100%;min-height:44px;font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card)}
+.fld textarea{min-height:90px;resize:vertical}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.row{display:grid;grid-template-columns:minmax(0,2.4fr) repeat(3,minmax(0,1fr)) 44px;gap:6px;margin-bottom:6px;align-items:center}
+.row button{padding:0}
+.rowhead{display:grid;grid-template-columns:minmax(0,2.4fr) repeat(3,minmax(0,1fr)) 44px;gap:6px;font-size:13px;color:var(--mute);font-weight:600}
+.st{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:8px;align-items:center;margin-bottom:6px;font-size:15px}
+.pace{font-weight:700;color:var(--run)}
+.save{width:100%;margin-top:14px;background:var(--ink);color:var(--on);border:0;min-height:52px;font-size:17px}
+</style>
+<div class="sheet" id="sheet" hidden>
+  <form class="panel" id="form" autocomplete="off">
+    <header><h2 id="fTitle">Add</h2><button type="button" id="fClose">Close</button></header>
+    <div id="fBody"></div>
+    <button type="submit" class="save">Save workout</button>
+  </form>
+</div>
+<style>
+.steps{margin:6px 0 12px;padding-left:20px}.steps li{margin:4px 0}
+.fileps{display:block;width:100%;padding:12px;border:2px dashed var(--line);border-radius:12px;background:var(--card);font-size:16px}
+.preview{margin:12px 0 0;padding:12px;border-radius:12px;background:var(--card)}
+.preview ul{margin:6px 0 0;padding-left:18px;max-height:200px;overflow:auto}
+</style>
+<div class="sheet" id="isheet" hidden>
+  <div class="panel" role="dialog" aria-labelledby="iTitle">
+    <header><h2 id="iTitle">Import from Garmin</h2><button type="button" id="iClose">Close</button></header>
+    <ol class="steps">
+      <li>On a computer, go to <a href="https://connect.garmin.com/modern/activities" target="_blank" rel="noopener">connect.garmin.com</a> and open <b>Activities → All Activities</b>.</li>
+      <li>Scroll down so the activities you want are loaded, then click <b>Export CSV</b> (top right).</li>
+      <li>Choose that file below. Runs become run entries. Strength sessions add their heart rate and time to your lift entry for that day. Anything already imported is skipped.</li>
+    </ol>
+    <label class="fld"><span>Distance units in your Garmin account</span><select id="iUnits"><option value="mi">Miles</option><option value="km">Kilometers</option></select></label>
+    <label class="fld"><span>Garmin CSV file</span><input type="file" id="iFile" class="fileps" accept=".csv,text/csv"></label>
+    <div id="iPreview"></div>
+    <button type="button" class="save" id="iGo" disabled>Import</button>
+  </div>
+</div>
+<datalist id="liftNames"></datalist>
+
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,signOut} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,setDoc,deleteDoc,onSnapshot,writeBatch} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parseYmd=s=>{const [y,m,d]=String(s).split('-').map(Number);return new Date(y,(m||1)-1,d||1)};
+const addDays=(d,n)=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()+n);return x};
+const monday=d=>addDays(d,-((d.getDay()+6)%7));
+const toSec=s=>{s=String(s||'').trim();if(!s)return 0;const p=s.split(':').map(Number);if(p.some(isNaN))return 0;return p.reduce((a,b)=>a*60+b,0)};
+const fmt=sec=>{sec=Math.round(sec||0);if(!sec)return '';const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;return h?h+':'+pad(m)+':'+pad(s):m+':'+pad(s)};
+const num=v=>{const n=parseFloat(v);return isFinite(n)?n:0};
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const LONGDOW=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const nice=d=>DOW[d.getDay()]+', '+MON[d.getMonth()]+' '+d.getDate();
+const TYPES={lift:'Lift',run:'Run',hyrox:'Hyrox'};
+const RUNK=['Easy','Tempo','Intervals','Long','Recovery','Race'];
+const HYK=['Full simulation','Half simulation','Station work','Compromised running','Other'];
+const STATIONS=['SkiErg 1000m','Sled push 50m','Sled pull 50m','Burpee broad jumps 80m','Row 1000m','Farmers carry 200m','Sandbag lunges 100m','Wall balls 100'];
+const LIFTS=['Back squat','Front squat','Deadlift','Romanian deadlift','Bench press','Incline bench press','Overhead press','Barbell row','Pull-up','Walking lunge','Hip thrust','Dumbbell bench press','Lat pulldown'];
+$('#liftNames').innerHTML=LIFTS.map(l=>'<option value="'+esc(l)+'">').join('');
+
+const state={entries:new Map(),day:ymd(new Date()),mode:'connecting',editing:null};
+let col=null,fdb=null,uidCur=null;
+const LS='trainlog.v1';
+const status=(t,err)=>{const s=$('#status');s.textContent=t||'';s.classList.toggle('err',!!err)};
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify([...state.entries.values()]))}catch(e){}}
+function loadLocal(){try{JSON.parse(localStorage.getItem(LS)||'[]').forEach(e=>{if(e&&e.id)state.entries.set(e.id,e)})}catch(e){}}
+async function put(e){
+  state.entries.set(e.id,e);render();
+  if(col){try{await col.doc(e.id).set(e)}catch(err){status('That workout didn’t save. Check your connection and try again.',true)}}else saveLocal();
+}
+async function remove(id){
+  state.entries.delete(id);render();
+  if(col){try{await col.doc(id).delete()}catch(err){status('Couldn’t delete that one. Try again.',true)}}else saveLocal();
+}
+
+/* ---------- summaries ---------- */
+const volume=e=>((e.data&&e.data.ex)||[]).reduce((a,x)=>a+(x.vol!=null&&x.vol!==''?num(x.vol):num(x.sets)*num(x.reps)*num(x.w)),0);
+const paceOf=(dist,sec)=>dist>0&&sec>0?fmt(sec/dist)+'/mi':'';
+function describe(e){
+  const d=e.data||{};
+  if(e.type==='lift'){
+    const lines=(d.ex||[]).map(x=>{
+      const sr=x.sets&&x.reps?x.sets+'×'+x.reps:x.reps?x.reps+' reps':x.sets?x.sets+' sets':'';
+      return x.name+(sr?' — '+sr:'')+(x.w?' @ '+x.w+' lb'+(x.top?' top set':''):'');
+    });
+    const v=volume(e),g=d.garmin||{};
+    const meta=[v?'Volume '+Math.round(v).toLocaleString()+' lb':'',fmt(g.time||d.dur),g.hr?g.hr+' bpm avg'+(g.max?' / '+g.max+' max':''):'',g.cal?g.cal+' cal':'',e.source==='hevy'?'from Hevy':'',g.hr||g.time?'HR from Garmin':''].filter(Boolean);
+    return {head:e.title||'Lift session',lines,meta:meta.join(' · ')};
+  }
+  if(e.type==='run'){
+    const parts=[d.dist?(+d.dist).toFixed(2)+' mi':'',fmt(d.time),paceOf(+d.dist,d.time),d.hr?d.hr+' bpm avg':'',e.source==='garmin'?'from Garmin':''].filter(Boolean);
+    return {head:e.title||(d.kind||'Easy')+' run',lines:[],meta:parts.join(' · ')};
+  }
+  const st=(d.st||[]).filter(s=>s.t).map(s=>s.n+' — '+fmt(s.t));
+  const meta=[d.total?'Total '+fmt(d.total):'',d.run?'Running '+fmt(d.run):''].filter(Boolean).join(' · ');
+  return {head:e.title||d.kind||'Hyrox session',lines:st,meta};
+}
+const onDay=day=>[...state.entries.values()].filter(e=>e.date===day).sort((a,b)=>(a.created||0)-(b.created||0));
+function daySummary(list){
+  if(!list.length)return 'Rest day';
+  const kinds=[...new Set(list.map(e=>TYPES[e.type]))].join(' + ');
+  const mi=list.filter(e=>e.type==='run').reduce((a,e)=>a+num(e.data.dist),0);
+  const vol=list.filter(e=>e.type==='lift').reduce((a,e)=>a+volume(e),0);
+  const hy=list.filter(e=>e.type==='hyrox').reduce((a,e)=>a+num(e.data.total),0);
+  return [kinds,mi?mi.toFixed(1)+' mi':'',vol?Math.round(vol).toLocaleString()+' lb lifted':'',hy?fmt(hy)+' Hyrox':''].filter(Boolean).join(' · ');
+}
+
+/* ---------- rendering ---------- */
+/* ---------- personal records ---------- */
+let PR={lifts:{},runs:{},hyrox:{},events:[],ids:new Set()};
+const normName=s=>String(s||'').toLowerCase().replace(/\s+/g,' ').trim();
+const RUN_DIST=[['1 mile',1],['5K',3.107],['10K',6.214],['Half marathon',13.109],['Marathon',26.219]];
+function computePRs(){
+  const all=[...state.entries.values()].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.created||0)-(b.created||0));
+  const lifts={},runs={},hyrox={},events=[];
+  // better(a,b) true when a beats b; first-ever values are records but not "new PR" events
+  const rec=(store,key,cand,better,label)=>{const cur=store[key];if(!cur||better(cand,cur)){if(cur)events.push({id:cand.id,date:cand.date,label,text:cand.text});store[key]=cand}};
+  all.forEach(e=>{
+    const d=e.data||{};
+    if(e.type==='lift')(d.ex||[]).forEach(x=>{
+      const w=num(x.w),key=normName(x.name);if(!w||!key)return;
+      const reps=Math.round(num(x.topReps||x.reps));
+      const L=lifts[key]||(lifts[key]={name:x.name});
+      rec(L,'best',{w,reps,id:e.id,date:e.date,text:w+' lb'+(reps?' × '+reps:'')},(a,b)=>a.w>b.w,x.name+' heaviest');
+      if(reps>=1&&reps<=12){const v=reps===1?w:w*(1+reps/30);rec(L,'e1',{v,w,reps,id:e.id,date:e.date,text:'~'+Math.round(v)+' lb est. 1RM'},(a,b)=>a.v>b.v,x.name+' est. 1RM')}
+    });
+    if(e.type==='run'){
+      const dist=num(d.dist),t=num(d.time);if(!dist)return;
+      rec(runs,'long',{v:dist,id:e.id,date:e.date,text:dist.toFixed(2)+' mi'},(a,b)=>a.v>b.v,'Longest run');
+      if(!t)return;
+      if(dist>=1)rec(runs,'pace',{v:t/dist,id:e.id,date:e.date,text:fmt(t/dist)+'/mi'},(a,b)=>a.v<b.v,'Fastest pace (1 mi+)');
+      RUN_DIST.forEach(([n,m])=>{if(dist>=m*0.99&&dist<=m*1.1){const v=dist<=m?t:t*m/dist;rec(runs,n,{v,id:e.id,date:e.date,est:dist>m*1.005,text:fmt(v)},(a,b)=>a.v<b.v,n)}});
+    }
+    if(e.type==='hyrox'){
+      if(d.total&&/simulation/i.test(d.kind||''))rec(hyrox,d.kind,{v:d.total,id:e.id,date:e.date,text:fmt(d.total)},(a,b)=>a.v<b.v,'Hyrox '+d.kind.toLowerCase());
+      if(d.run&&/full/i.test(d.kind||''))rec(hyrox,'Running total',{v:d.run,id:e.id,date:e.date,text:fmt(d.run)},(a,b)=>a.v<b.v,'Hyrox running (full sim)');
+      (d.st||[]).forEach(s=>{if(s.t)rec(hyrox,s.n,{v:s.t,id:e.id,date:e.date,text:fmt(s.t)},(a,b)=>a.v<b.v,s.n)});
+    }
+  });
+  PR={lifts,runs,hyrox,events,ids:new Set(events.map(v=>v.id))};
+}
+const goDay=(r,txt)=>'<a href="#log" data-goday="'+esc(r.date)+'">'+esc(txt)+'</a>';
+function renderPRs(){
+  const cut=ymd(addDays(new Date(),-30));
+  const recent=PR.events.filter(v=>v.date>=cut).slice().reverse();
+  $('#prRecent').innerHTML=recent.length?recent.map(v=>'<button data-goday="'+esc(v.date)+'"><span><b>'+esc(v.label)+'</b><br>'+esc(v.text)+'</span><span>'+esc(nice(parseYmd(v.date)))+'</span></button>').join(''):'<div class="empty">No new PRs in the last 30 days yet. They’ll show up here the moment you beat a record.</div>';
+  const L=Object.values(PR.lifts).sort((a,b)=>a.name.localeCompare(b.name));
+  $('#prLifts').innerHTML=L.length?'<table class="prs stack"><thead><tr><th>Exercise</th><th class="n">Heaviest</th><th class="n">Est. 1-rep max</th></tr></thead><tbody>'+L.map(l=>'<tr><td>'+esc(l.name)+'</td><td class="n">'+(l.best?goDay(l.best,l.best.text)+'<small>'+esc(nice(parseYmd(l.best.date)))+'</small>':'—')+'</td><td class="n">'+(l.e1?goDay(l.e1,Math.round(l.e1.v)+' lb')+'<small>from '+esc(l.e1.w+' × '+l.e1.reps)+'</small>':'—')+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">Log a lift with a weight to start tracking PRs.</div>';
+  const R=PR.runs,rows=RUN_DIST.map(([n])=>[n,R[n]]).concat([['Fastest pace (1 mi+)',R.pace],['Longest run',R.long]]).filter(r=>r[1]);
+  $('#prRuns').innerHTML=rows.length?'<table class="prs stack"><thead><tr><th>Record</th><th class="n">Best</th><th class="n">Date</th></tr></thead><tbody>'+rows.map(([n,r])=>'<tr><td>'+esc(n)+'</td><td class="n">'+goDay(r,r.text)+(r.est?'<small>scaled from a longer run</small>':'')+'</td><td class="n">'+esc(nice(parseYmd(r.date)))+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">Log or import a run with distance and time to start tracking PRs.</div>';
+  const H=PR.hyrox,hk=['Full simulation','Half simulation','Running total'].concat(STATIONS).filter(k=>H[k]);
+  $('#prHyrox').innerHTML=hk.length?'<table class="prs stack"><thead><tr><th>Event</th><th class="n">Best</th><th class="n">Date</th></tr></thead><tbody>'+hk.map(k=>'<tr><td>'+esc(k==='Running total'?'Running (full sim)':k)+'</td><td class="n">'+goDay(H[k],H[k].text)+'</td><td class="n">'+esc(nice(parseYmd(H[k].date)))+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">Log a Hyrox session with a total time or station splits to start tracking PRs.</div>';
+}
+
+function render(){
+  const h=location.hash,view=h==='#week'?'week':h==='#prs'?'prs':'log';
+  [['tabLog','log'],['tabWeek','week'],['tabPrs','prs']].forEach(([id,v])=>$('#'+id).setAttribute('aria-current',view===v?'page':'false'));
+  $('#logView').hidden=view!=='log';$('#weekView').hidden=view!=='week';$('#prView').hidden=view!=='prs';$('#weekSec').hidden=view==='prs';
+  document.querySelectorAll('[data-add]').forEach(b=>b.disabled=state.mode==='connecting');
+  computePRs();
+  if(view==='prs'){renderPRs();return}
+  renderStrip();
+  if(view==='log')renderDay();else renderWeek();
+}
+function renderStrip(){
+  const sel=parseYmd(state.day),mon=monday(sel),today=ymd(new Date());
+  const sun=addDays(mon,6);
+  const cur=ymd(mon)===ymd(monday(new Date()));
+  $('#weekLabel').textContent=cur?'This week':MON[mon.getMonth()]+' '+mon.getDate()+' – '+(sun.getMonth()!==mon.getMonth()?MON[sun.getMonth()]+' ':'')+sun.getDate();
+  $('#strip').innerHTML=[0,1,2,3,4,5,6].map(i=>{
+    const d=addDays(mon,i),k=ymd(d);
+    const types=[...new Set(onDay(k).map(e=>e.type))];
+    return '<button data-day="'+k+'" aria-pressed="'+(k===state.day)+'" class="'+(k===today?'today':'')+'" aria-label="'+esc(nice(d))+', '+types.length+' kinds of training"><span class="dow">'+DOW[d.getDay()]+'</span><span class="num">'+d.getDate()+'</span><span class="dots">'+types.map(t=>'<i class="d-'+t+'"></i>').join('')+'</span></button>';
+  }).join('');
+}
+function card(e){
+  const s=describe(e);
+  return '<article class="entry t-'+e.type+'"><div class="tag">'+TYPES[e.type]+(e.title&&e.type!=='lift'&&e.data.kind?' · '+esc(e.data.kind):'')+'</div><h3>'+esc(s.head)+(PR.ids.has(e.id)?'<span class="prbadge">New PR</span>':'')+'</h3>'+
+    (s.lines.length?'<ul>'+s.lines.map(l=>'<li>'+esc(l)+'</li>').join('')+'</ul>':'')+
+    (s.meta?'<div class="meta">'+esc(s.meta)+'</div>':'')+
+    (e.notes?'<p class="note">'+esc(e.notes)+'</p>':'')+
+    '<div class="acts"><button data-edit="'+esc(e.id)+'">Edit</button><button data-del="'+esc(e.id)+'">Delete</button></div></article>';
+}
+function renderDay(){
+  const d=parseYmd(state.day),list=onDay(state.day),isToday=state.day===ymd(new Date());
+  $('#dayTitle').textContent=isToday?'Today':LONGDOW[d.getDay()];
+  $('#daySub').textContent=nice(d)+(list.length?' · '+daySummary(list):'');
+  $('#dayList').innerHTML=state.mode==='connecting'?'<div class="empty">Loading your workouts…</div>':
+    list.length?list.map(card).join(''):'<div class="empty">Nothing logged for this day yet. Add a lift, run or Hyrox session above.</div>';
+  const now=new Date(),wd=now.getDay();let b='';
+  if(wd===0)b='<div class="banner"><span>It’s Sunday. Your week summary is ready.</span><button data-goweek="'+ymd(now)+'">See the week</button></div>';
+  else if(wd===1)b='<div class="banner"><span>New week. Look back at last week’s training.</span><button data-goweek="'+ymd(addDays(now,-1))+'">Last week</button></div>';
+  $('#banner').innerHTML=b;
+}
+function weekData(){
+  const mon=monday(parseYmd(state.day));
+  return [0,1,2,3,4,5,6].map(i=>{const d=addDays(mon,i);return {d,list:onDay(ymd(d))}});
+}
+function renderWeek(){
+  const wk=weekData(),all=wk.flatMap(x=>x.list);
+  const mi=all.filter(e=>e.type==='run').reduce((a,e)=>a+num(e.data.dist),0);
+  const vol=all.filter(e=>e.type==='lift').reduce((a,e)=>a+volume(e),0);
+  const hy=all.filter(e=>e.type==='hyrox');
+  const tiles=[['',all.length,'sessions'],['r',mi.toFixed(1),'run miles'],['l',vol>=10000?Math.round(vol/1000)+'k':Math.round(vol).toLocaleString(),'lb lifted'],['',hy.length,'Hyrox sessions']];
+  const wkIds=new Set(all.map(e=>e.id)),wkPRs=PR.events.filter(v=>wkIds.has(v.id));
+  tiles.push(['',wkPRs.length,'new PRs']);
+  $('#totals').innerHTML=tiles.map(t=>'<div class="tot '+t[0]+'"><div class="big">'+esc(t[1])+'</div><span>'+t[2]+'</span></div>').join('');
+  $('#weekDays').innerHTML=wk.map(({d,list})=>'<section class="wday"><header><h3>'+esc(nice(d))+'</h3><span class="sum">'+esc(daySummary(list))+'</span></header>'+
+    (list.length?list.map(e=>{const s=describe(e);return '<div class="item t-'+e.type+'"><b>'+esc(TYPES[e.type]+': '+s.head)+(PR.ids.has(e.id)?'<span class="prbadge">New PR</span>':'')+'</b>'+
+      (s.lines.length?'<div>'+esc(s.lines.join('; '))+'</div>':'')+(s.meta?'<div>'+esc(s.meta)+'</div>':'')+(e.notes?'<p class="note">'+esc(e.notes)+'</p>':'')+'</div>'}).join(''):'<div class="rest">No training logged.</div>')+'</section>').join('');
+  $('#copyText').hidden=true;
+}
+function weekText(){
+  const wk=weekData(),out=['Training week of '+nice(wk[0].d),''];
+  const ids=new Set(wk.flatMap(x=>x.list).map(e=>e.id)),prs=PR.events.filter(v=>ids.has(v.id));
+  if(prs.length){out.push('New PRs:');prs.forEach(v=>out.push('  '+v.label+': '+v.text));out.push('')}
+  wk.forEach(({d,list})=>{
+    out.push(nice(d)+' — '+daySummary(list));
+    list.forEach(e=>{const s=describe(e);out.push('  '+TYPES[e.type]+': '+s.head+(s.meta?' ('+s.meta+')':''));s.lines.forEach(l=>out.push('    '+l));if(e.notes)out.push('    Notes: '+e.notes)});
+  });
+  return out.join('\n');
+}
+
+/* ---------- forms ---------- */
+const opt=(arr,v)=>arr.map(o=>'<option'+(o===v?' selected':'')+'>'+esc(o)+'</option>').join('');
+const exRow=x=>'<div class="row"><input name="exn" list="liftNames" placeholder="Exercise" value="'+esc(x.name||'')+'" aria-label="Exercise"><input name="exs" inputmode="numeric" placeholder="Sets" value="'+esc(x.sets||'')+'" aria-label="Sets"><input name="exr" inputmode="numeric" placeholder="Reps" value="'+esc(x.reps||'')+'" aria-label="Reps"><input name="exw" inputmode="decimal" placeholder="lb" value="'+esc(x.w||'')+'" aria-label="Weight in pounds"><button type="button" data-rmrow aria-label="Remove exercise">×</button></div>';
+function openForm(type,entry){
+  const e=entry||{type,date:state.day,title:'',notes:'',data:{}};const d=e.data||{};
+  state.editing=entry?entry.id:null;state.ftype=e.type;
+  $('#fTitle').textContent=(entry?'Edit ':'Log ')+TYPES[e.type].toLowerCase();
+  let body='<div class="two"><label class="fld"><span>Date</span><input type="date" name="date" value="'+esc(e.date)+'" required></label><label class="fld"><span>Title (optional)</span><input name="title" value="'+esc(e.title)+'" placeholder="'+(e.type==='lift'?'Upper body':e.type==='run'?'Morning run':'Hyrox sim')+'"></label></div>';
+  if(e.type==='lift'){
+    const ex=(d.ex&&d.ex.length?d.ex:[{},{},{}]);
+    body+='<div class="fld"><span>Exercises</span><div class="rowhead"><span>Exercise</span><span>Sets</span><span>Reps</span><span>Weight</span><span></span></div><div id="exRows">'+ex.map(exRow).join('')+'</div><button type="button" id="addRow">+ Add exercise</button></div>';
+  }else if(e.type==='run'){
+    body+='<label class="fld"><span>Run type</span><select name="kind">'+opt(RUNK,d.kind||'Easy')+'</select></label><div class="two"><label class="fld"><span>Distance (miles)</span><input name="dist" inputmode="decimal" value="'+esc(d.dist||'')+'" placeholder="3.1"></label><label class="fld"><span>Time (mm:ss or h:mm:ss)</span><input name="time" value="'+esc(fmt(d.time))+'" placeholder="27:30"></label></div><p>Pace: <span class="pace" id="pace">—</span></p>';
+  }else{
+    const st=d.st||[];
+    body+='<label class="fld"><span>Session type</span><select name="kind">'+opt(HYK,d.kind||'Full simulation')+'</select></label><div class="two"><label class="fld"><span>Total time</span><input name="total" value="'+esc(fmt(d.total))+'" placeholder="1:28:40"></label><label class="fld"><span>Running time</span><input name="run" value="'+esc(fmt(d.run))+'" placeholder="42:10"></label></div>'+
+      '<div class="fld"><span>Station splits (leave blank if skipped)</span>'+STATIONS.map((n,i)=>{const f=st.find(s=>s.n===n);return '<label class="st"><span>'+esc(n)+'</span><input name="st'+i+'" value="'+esc(f?fmt(f.t):'')+'" placeholder="mm:ss" aria-label="'+esc(n)+' time"></label>'}).join('')+'</div>';
+  }
+  body+='<label class="fld"><span>Notes</span><textarea name="notes" placeholder="How it felt, RPE, what to change next time">'+esc(e.notes)+'</textarea></label>';
+  $('#fBody').innerHTML=body;$('#sheet').hidden=false;
+  updatePace();
+  const first=$('#fBody input[name=exn], #fBody select, #fBody input[name=title]');if(first)first.focus();
+}
+function updatePace(){const p=$('#pace');if(!p)return;const f=$('#form');p.textContent=paceOf(num(f.dist.value),toSec(f.time.value))||'—'}
+function closeForm(){$('#sheet').hidden=true;$('#fBody').innerHTML='';state.editing=null}
+$('#form').addEventListener('submit',ev=>{
+  ev.preventDefault();const f=ev.target,t=state.ftype;let data={};
+  if(t==='lift'){
+    data.ex=[...f.querySelectorAll('.row')].map(r=>({name:r.querySelector('[name=exn]').value.trim(),sets:r.querySelector('[name=exs]').value.trim(),reps:r.querySelector('[name=exr]').value.trim(),w:r.querySelector('[name=exw]').value.trim()})).filter(x=>x.name);
+  }else if(t==='run'){
+    data={kind:f.kind.value,dist:f.dist.value.trim(),time:toSec(f.time.value)};
+  }else{
+    data={kind:f.kind.value,total:toSec(f.total.value),run:toSec(f.run.value),st:STATIONS.map((n,i)=>({n,t:toSec(f['st'+i].value)})).filter(s=>s.t)};
+  }
+  const old=state.editing?state.entries.get(state.editing):null;
+  const now=Date.now();
+  if(t==='run'&&old&&old.data&&old.data.hr)data.hr=old.data.hr;
+  if(t==='lift'&&old&&old.data){if(old.data.garmin)data.garmin=old.data.garmin;if(old.data.dur)data.dur=old.data.dur}
+  const e={id:old?old.id:newId(),type:t,date:f.date.value||state.day,title:f.title.value.trim(),notes:f.notes.value.trim(),data,created:old?old.created:now,updated:now};
+  if(old&&old.source)e.source=old.source;
+  state.day=e.date;closeForm();put(e);
+});
+
+/* ---------- events ---------- */
+document.addEventListener('click',ev=>{
+  const g=ev.target.closest('[data-goday]');
+  if(g){ev.preventDefault();state.day=g.dataset.goday;if(location.hash==='#log')render();else location.hash='#log';window.scrollTo(0,0);return}
+  const b=ev.target.closest('button');if(!b)return;
+  if(b.dataset.day){state.day=b.dataset.day;render();return}
+  if(b.dataset.add){openForm(b.dataset.add);return}
+  if(b.dataset.edit){const e=state.entries.get(b.dataset.edit);if(e)openForm(e.type,e);return}
+  if(b.dataset.del){
+    if(b.dataset.armed){remove(b.dataset.del);return}
+    b.dataset.armed='1';b.textContent='Tap again to delete';setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent='Delete'}},3000);return;
+  }
+  if(b.dataset.goweek){state.day=b.dataset.goweek;location.hash='#week';return}
+  if(b.hasAttribute('data-rmrow')){b.closest('.row').remove();return}
+  if(b.id==='addRow'){$('#exRows').insertAdjacentHTML('beforeend',exRow({}));$('#exRows .row:last-child input').focus();return}
+  if(b.id==='fClose'){closeForm();return}
+  if(b.id==='prevWk'||b.id==='nextWk'){state.day=ymd(addDays(parseYmd(state.day),b.id==='prevWk'?-7:7));render();return}
+  if(b.id==='thisWk'){state.day=ymd(new Date());render();return}
+  if(b.id==='copyBtn'){
+    const txt=weekText();
+    const fallback=()=>{const t=$('#copyText');t.value=txt;t.hidden=false;t.select();status('Copy was blocked here, so the summary is in the box below. Select it and copy.')};
+    try{navigator.clipboard.writeText(txt).then(()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy week summary',1600)},fallback)}catch(e){fallback()}
+  }
+});
+$('#sheet').addEventListener('click',ev=>{if(ev.target.id==='sheet')closeForm()});
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!$('#sheet').hidden)closeForm()});
+$('#form').addEventListener('input',ev=>{if(ev.target.name==='dist'||ev.target.name==='time')updatePace()});
+window.addEventListener('hashchange',render);
+
+/* ---------- Garmin CSV import ---------- */
+function parseCSV(text){
+  const rows=[];let row=[],cell='',q=false;
+  text=text.replace(/^﻿/,'');
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(q){if(c==='"'){if(text[i+1]==='"'){cell+='"';i++}else q=false}else cell+=c}
+    else if(c==='"')q=true;
+    else if(c===','){row.push(cell);cell=''}
+    else if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(cell);rows.push(row);row=[];cell=''}
+    else cell+=c;
+  }
+  if(cell||row.length){row.push(cell);rows.push(row)}
+  return rows.filter(r=>r.some(v=>v.trim()));
+}
+function hash(s){let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36)}
+function garminDate(s){
+  s=String(s||'').trim();const m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if(m)return m[1]+'-'+m[2]+'-'+m[3];
+  const d=new Date(s);return isNaN(d)?'':ymd(d);
+}
+let pending=[];
+function readGarmin(text,units){
+  const rows=parseCSV(text);if(rows.length<2)return {runs:[],skipped:0,error:'That file looks empty.'};
+  const head=rows[0].map(h=>h.trim().toLowerCase());
+  const col=name=>head.indexOf(name);
+  const iType=col('activity type'),iDate=col('date'),iTitle=col('title'),iDist=col('distance'),iTime=col('time')>=0?col('time'):col('elapsed time'),iHr=col('avg hr'),iMax=col('max hr'),iCal=col('calories');
+  if(iType<0||iDate<0)return {runs:[],strength:[],skipped:0,error:'This doesn’t look like a Garmin activities export. It needs "Activity Type" and "Date" columns.'};
+  const runs=[],strength=[];let skipped=0;
+  const cellNum=(r,i)=>i>=0?num(String(r[i]||'').replace(/,/g,'')):0;
+  rows.slice(1).forEach(r=>{
+    const type=(r[iType]||'').trim();
+    const isRun=/run/i.test(type),isStr=/strength/i.test(type);
+    if(!isRun&&!isStr){skipped++;return}
+    const date=garminDate(r[iDate]);if(!date){skipped++;return}
+    const time=Math.round(toSec(iTime>=0?r[iTime]:''));
+    const hr=Math.round(cellNum(r,iHr));
+    const gid=hash((r[iDate]||'')+'|'+type+'|'+time);
+    if(isStr){strength.push({gid,date,time,hr,max:Math.round(cellNum(r,iMax)),cal:Math.round(cellNum(r,iCal))});return}
+    let dist=cellNum(r,iDist);if(units==='km')dist=dist*0.621371;
+    const title=(iTitle>=0?r[iTitle]:'').trim();
+    runs.push({id:'garmin-'+gid,type:'run',date,title,notes:'',source:'garmin',data:{kind:/race/i.test(title)?'Race':'Easy',dist:dist?dist.toFixed(2):'',time,hr:hr||''}});
+  });
+  return {runs,strength,skipped};
+}
+function openImport(){$('#iFile').value='';$('#iPreview').innerHTML='';$('#iGo').disabled=true;pending=[];$('#isheet').hidden=false;$('#iFile').focus()}
+function closeImport(){$('#isheet').hidden=true;pending=[]}
+async function previewImport(){
+  const f=$('#iFile').files[0];if(!f){$('#iPreview').innerHTML='';$('#iGo').disabled=true;return}
+  let text='';try{text=await f.text()}catch(e){$('#iPreview').innerHTML='<div class="preview">Couldn’t read that file.</div>';return}
+  const res=readGarmin(text,$('#iUnits').value);
+  if(res.error){$('#iPreview').innerHTML='<div class="preview">'+esc(res.error)+'</div>';$('#iGo').disabled=true;return}
+  const runs=res.runs.filter(r=>!state.entries.has(r.id));
+  const merges=planStrength(res.strength);
+  pending=runs.concat(merges.map(m=>m.entry));
+  const dupes=res.runs.length-runs.length+(res.strength.length-merges.length);
+  const li=s=>'<li>'+esc(s)+'</li>';
+  $('#iPreview').innerHTML='<div class="preview"><b>'+runs.length+' new run'+(runs.length===1?'':'s')+', '+merges.length+' strength session'+(merges.length===1?'':'s')+'</b>'+
+    (dupes?'<div>'+dupes+' already in your log</div>':'')+(res.skipped?'<div>'+res.skipped+' other activities skipped</div>':'')+
+    (pending.length?'<ul>'+runs.slice().sort((a,b)=>a.date<b.date?1:-1).map(r=>li(nice(parseYmd(r.date))+' — run, '+(r.data.dist?r.data.dist+' mi':'?')+(r.data.time?' in '+fmt(r.data.time):''))).join('')+
+      merges.map(m=>li(nice(parseYmd(m.entry.date))+' — strength'+(m.entry.data.garmin.hr?', '+m.entry.data.garmin.hr+' bpm avg':'')+(m.attach?' → added to your lift':' → new lift entry'))).join('')+'</ul>':'')+'</div>';
+  $('#iGo').disabled=!pending.length||state.mode==='connecting';
+}
+/* Garmin strength sessions: attach HR/time to that day's lift entry, or make a placeholder lift entry */
+function planStrength(list){
+  const out=[],used=new Set();
+  list.forEach(s=>{
+    const lifts=onDay(s.date).filter(e=>e.type==='lift');
+    if(lifts.some(e=>e.data&&e.data.garmin&&e.data.garmin.gid===s.gid)||state.entries.has('garmin-'+s.gid))return;
+    const g={gid:s.gid,time:s.time,hr:s.hr||'',max:s.max||'',cal:s.cal||''};
+    const target=lifts.find(e=>!(e.data&&e.data.garmin)&&!used.has(e.id));
+    if(target){used.add(target.id);out.push({attach:true,entry:{...target,data:{...target.data,garmin:g}}})}
+    else out.push({attach:false,entry:{id:'garmin-'+s.gid,type:'lift',date:s.date,title:'Strength (Garmin)',notes:'',source:'garmin',data:{ex:[],garmin:g}}});
+  });
+  return out;
+}
+async function saveMany(list,btn,label){
+  const now=Date.now();
+  list.forEach((r,i)=>{if(!r.created)r.created=now+i;r.updated=now;state.entries.set(r.id,r)});
+  render();
+  if(fdb&&uidCur){
+    for(let i=0;i<list.length;i+=400){
+      const batch=writeBatch(fdb);
+      list.slice(i,i+400).forEach(r=>batch.set(doc(fdb,'users',uidCur,'workouts',r.id),r));
+      batch.commit().catch(()=>status('Some workouts didn\u2019t save. Try again.',true));
+    }
+  }
+  if(btn)btn.textContent=label;
+  return 0;
+}
+async function doImport(){
+  const btn=$('#iGo');btn.disabled=true;const list=pending.slice();
+  const failed=await saveMany(list,btn,'Import');closeImport();
+  status(failed?failed+' entries didn’t save. Try the import again.':'Imported '+list.length+' item'+(list.length===1?'':'s')+' from Garmin.',!!failed);
+  if(list.length){state.day=list.map(r=>r.date).sort().pop();render()}
+}
+
+
+$('#openImport').addEventListener('click',openImport);
+$('#iClose').addEventListener('click',closeImport);
+$('#isheet').addEventListener('click',ev=>{if(ev.target.id==='isheet')closeImport()});
+$('#iFile').addEventListener('change',previewImport);
+$('#iUnits').addEventListener('change',previewImport);
+$('#iGo').addEventListener('click',doImport);
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!$('#isheet').hidden)closeImport()});
+
+/* ---------- backup and restore ---------- */
+$('#exportBtn').addEventListener('click',()=>{
+  const json=JSON.stringify({app:'training-log',version:1,exported:new Date().toISOString(),entries:[...state.entries.values()]});
+  const name='training-log-backup-'+ymd(new Date())+'.json';
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([json],{type:'application/json'}));a.download=name;
+  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
+  status('Backup downloaded ('+state.entries.size+' workouts).');
+});
+async function restoreFrom(text){
+  let obj;try{obj=JSON.parse(text)}catch(e){status('That isn’t a Diald backup.',true);return}
+  const list=(Array.isArray(obj)?obj:obj&&obj.entries)||[];
+  const valid=list.filter(e=>e&&typeof e.id==='string'&&TYPES[e.type]&&/^\d{4}-\d{2}-\d{2}$/.test(e.date||''));
+  if(!valid.length){status('No workouts found in that backup.',true);return}
+  const fresh=valid.filter(e=>!state.entries.has(e.id)).map(e=>({...e,data:{...(e.data||{})}}));
+  await saveMany(fresh);
+  const dup=valid.length-fresh.length;
+  status('Restored '+fresh.length+' workout'+(fresh.length===1?'':'s')+(dup?' ('+dup+' were already here)':'')+'.');
+}
+$('#restoreFile').addEventListener('change',async ev=>{const f=ev.target.files[0];if(!f)return;try{await restoreFrom(await f.text())}catch(e){status('Couldn’t read that file.',true)}ev.target.value=''});
+$('#restorePaste').addEventListener('click',()=>{const t=$('#restoreText');if(!t.value.trim()){status('Paste a backup into the box first.',true);return}restoreFrom(t.value.trim());t.value=''});
+
+/* ---------- Firebase: sign-in and sync ---------- */
+const cfg=window.FIREBASE_CONFIG||{};
+const show=w=>{$('#boot').hidden=true;$('#gate').hidden=w!=='gate';$('#app').hidden=w!=='app'};
+const authErr=c=>({'auth/invalid-credential':'Wrong email or password.','auth/wrong-password':'Wrong email or password.','auth/user-not-found':'No account with that email yet. Tap Create account.','auth/email-already-in-use':'That email already has an account. Tap Sign in.','auth/weak-password':'Use at least 6 characters.','auth/invalid-email':'That email doesn’t look right.','auth/missing-password':'Enter your password.','auth/network-request-failed':'No connection. Try again when you’re online.','auth/too-many-requests':'Too many tries. Wait a minute and try again.','auth/operation-not-allowed':'Email sign-in isn’t turned on in Firebase yet (README step 3).','auth/configuration-not-found':'Email sign-in isn’t turned on in Firebase yet (README step 3).'}[c]||'Something went wrong ('+c+').');
+if(!cfg.apiKey||/PASTE/i.test(cfg.apiKey)){
+  show('gate');$('#gateIntro').textContent='Setup needed: paste your Firebase settings into config.js (README step 2).';$('#authForm').hidden=true;
+}else{
+  const fb=initializeApp(cfg),auth=getAuth(fb);
+  fdb=initializeFirestore(fb,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()}),ignoreUndefinedProperties:true});
+  let unsub=null;
+  const msg=t=>{$('#aMsg').textContent=t||''};
+  const creds=()=>({e:$('#aEmail').value.trim(),p:$('#aPass').value});
+  $('#authForm').addEventListener('submit',async ev=>{ev.preventDefault();const {e,p}=creds();if(!e||!p)return msg('Enter your email and password.');msg('Signing in…');try{await signInWithEmailAndPassword(auth,e,p);msg('')}catch(err){msg(authErr(err.code))}});
+  $('#aCreate').addEventListener('click',async()=>{const {e,p}=creds();if(!e||p.length<6)return msg('Enter your email and a password of 6+ characters.');msg('Creating your account…');try{await createUserWithEmailAndPassword(auth,e,p);msg('')}catch(err){msg(authErr(err.code))}});
+  $('#aForgot').addEventListener('click',async()=>{const {e}=creds();if(!e)return msg('Type your email above first.');try{await sendPasswordResetEmail(auth,e);msg('Reset email sent. Check your inbox.')}catch(err){msg(authErr(err.code))}});
+  $('#signOutBtn').addEventListener('click',()=>signOut(auth));
+  onAuthStateChanged(auth,u=>{
+    if(unsub){unsub();unsub=null}
+    state.entries.clear();
+    if(!u){col=null;uidCur=null;state.mode='connecting';show('gate');return}
+    uidCur=u.uid;
+    const ref=id=>doc(fdb,'users',u.uid,'workouts',id);
+    col={doc:id=>({set:v=>setDoc(ref(id),v),delete:()=>deleteDoc(ref(id))})};
+    $('#acctEmail').textContent='Signed in as '+(u.email||'you')+'. Your log is private to this account.';
+    state.mode='connecting';status('Loading your workouts…');show('app');render();
+    unsub=onSnapshot(collection(fdb,'users',u.uid,'workouts'),{includeMetadataChanges:true},snap=>{
+      state.entries.clear();
+      snap.docs.forEach(d=>{const v=d.data();if(v&&v.id)state.entries.set(v.id,{...v,data:{...(v.data||{})}})});
+      state.mode='synced';
+      status(snap.metadata.fromCache?'Offline. Changes save on this device and sync when you’re back online.':snap.metadata.hasPendingWrites?'Saving…':'Synced');
+      render();
+    },err=>status(err.code==='permission-denied'?'Firebase blocked access. Check your Firestore rules (README step 4).':'Couldn’t load your workouts ('+(err.code||'error')+').',true));
+  });
+}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
