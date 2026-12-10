@@ -75,7 +75,7 @@ button:disabled{opacity:.45;cursor:default}
 </style>
 <header class="top">
   <h1 style="margin:0"><a class="brand" href="#log" aria-label="Diald home"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" aria-hidden="true"><defs><linearGradient id="lgB" x1="10" y1="54" x2="54" y2="10" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#B8955A"/><stop offset="1" stop-color="#D9BE86"/></linearGradient></defs><circle cx="32" cy="32" r="22" stroke="url(#lgB)" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="115.19 138.23" transform="rotate(-15 32 32)"/><line x1="32" y1="32" x2="42.61" y2="21.39" stroke="url(#lgB)" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="32" r="4.2" fill="#0E0F11" stroke="url(#lgB)" stroke-width="3"/></svg><span><b>diald</b></span></a></h1>
-  <nav class="tabs" aria-label="Views"><a id="tabLog" href="#log">Day</a><a id="tabWeek" href="#week">Week</a><a id="tabRt" href="#routines">Routines</a><a id="tabPrs" href="#prs">PRs</a><a id="tabWatch" href="#watch">Watch</a></nav>
+  <nav class="tabs" aria-label="Views"><a id="tabLog" href="#log">Day</a><a id="tabWeek" href="#week">Week</a><a id="tabRt" href="#routines">Routines</a><a id="tabPrs" href="#prs">Trophies</a><a id="tabWatch" href="#watch">Watch</a></nav>
 </header>
 <p class="status" id="status">Connecting to your saved workouts…</p>
 
@@ -297,10 +297,74 @@ table.prs{width:100%;border-collapse:collapse}
   <div id="wHealth"></div>
 </main>
 <main id="prView" hidden>
+<style>
+.tc-top{display:flex;align-items:center;gap:16px;margin:20px 0 4px}
+.tc-ring{position:relative;width:76px;height:76px;flex:none}
+.tc-ring svg{width:100%;height:100%}
+.tc-ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:17px;letter-spacing:-.03em}
+.tc-big{font:600 34px/1 Geist,Inter,sans-serif;letter-spacing:-.04em}
+.tc-big span{font-size:15px;font-weight:500;color:var(--mute);letter-spacing:0}
+.tc-tiers{display:flex;gap:12px;margin-top:10px;font-weight:600;font-variant-numeric:tabular-nums}
+.tc-tiers span{display:flex;align-items:center;gap:6px}
+.tc-tiers i{width:12px;height:12px;border-radius:3px;transform:rotate(45deg)}
+.tc-h{font-size:17px!important;margin:24px 0 10px!important;display:flex;justify-content:space-between;align-items:baseline}
+.tc-h span{font:500 12px 'Geist Mono',monospace;color:var(--mute);letter-spacing:.04em}
+.tc-shelf{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:none}
+.tc-mini{flex:none;width:104px;display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 8px;background:var(--card);border-radius:16px;font-size:12.5px;line-height:1.3;text-align:center}
+.tc-mini svg{width:56px;height:56px}
+.tc-next{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 12px;margin-bottom:8px;background:var(--card);border-radius:16px}
+.tc-next svg{width:44px;height:44px;flex:none}.tc-next span{flex:1;display:grid;gap:3px}
+.tc-next b{font-weight:600}.tc-next small{color:var(--mute);font-size:13px}
+.bar{display:block;height:4px;border-radius:2px;background:var(--line2);overflow:hidden;margin-top:4px}
+.bar>i{display:block;height:100%;background:var(--gold);border-radius:2px}
+.bar.big{height:6px;margin-top:14px}
+#tcCats{display:flex;gap:6px;overflow-x:auto;margin-top:22px;padding-bottom:4px;scrollbar-width:none}
+#tcCats button{flex:none;min-height:36px;border-radius:99px;font-size:13.5px;padding:0 14px;background:var(--card);color:var(--mute)}
+#tcCats button[aria-pressed=true]{background:var(--ink)!important;color:var(--on)!important;border-color:var(--ink)!important}
+.tc-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+@media(min-width:560px){.tc-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.tc-card{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:14px 8px 12px;background:var(--card);border-radius:16px;min-height:150px;justify-content:flex-start}
+.tc-card svg{width:58px;height:58px;transition:transform .25s}
+.tc-card.on svg{filter:drop-shadow(0 6px 14px rgba(0,0,0,.45))}
+.tc-card:hover svg{transform:translateY(-2px) scale(1.04)}
+.tc-card b{font-size:13px;font-weight:600;line-height:1.25;letter-spacing:-.01em}
+.tc-card small{font-size:11.5px;color:var(--mute);line-height:1.3}
+.tc-card .bar{width:70%}
+.tc-card:not(.on) b{color:#b5b4af}
+.medal.locked{opacity:.85}
+.seg2{margin-top:18px}
+.td-medal{display:grid;place-items:center;margin:6px 0 10px}
+.td-medal svg{width:128px;height:128px;filter:drop-shadow(0 14px 30px rgba(0,0,0,.6));animation:pop .5s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{from{transform:scale(.6) rotate(-8deg);opacity:0}}
+.td-tier{text-align:center;font:500 11px 'Geist Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.td-tier.gold{color:#E3C88E}.td-tier.silver{color:#C9CED5}.td-tier.bronze{color:#D59A6A}.td-tier.platinum{color:#B9D6DD}
+#tdBody h2{text-align:center;font-size:28px!important;margin:6px 0 6px!important}
+.td-desc{text-align:center;color:var(--mute);margin:0 0 14px}
+.td-when{text-align:center;font-weight:600;margin:0 0 12px}
+.td-prog{display:flex;justify-content:space-between;gap:12px}
+.td-prog div{display:grid}.td-prog div:last-child{text-align:right}
+.td-prog b{font-size:22px;letter-spacing:-.03em}.td-prog span{font-size:12px;color:var(--mute)}
+.ttoast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:12px;padding:10px 18px 10px 10px;border-radius:18px;background:rgba(28,30,34,.92);border:1px solid var(--goldline);box-shadow:0 18px 40px rgba(0,0,0,.5);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);min-width:240px;text-align:left}
+.ttoast svg{width:46px;height:46px;flex:none}
+.ttoast small{display:block;font:500 10.5px 'Geist Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--gold)}
+.ttoast b{font-size:16px}
+.ttoast.show{animation:drop .5s cubic-bezier(.2,1.2,.4,1)}
+@keyframes drop{from{transform:translate(-50%,-30px);opacity:0}}
+</style>
+  <div class="seg seg2" role="group" aria-label="Trophies or records"><button data-prtab="trophies" aria-pressed="true">Trophy case</button><button data-prtab="records" aria-pressed="false">Records</button></div>
+  <div id="tcPane">
+    <div class="tc-top" id="tcHead"></div>
+    <div id="tcRecent"></div>
+    <div id="tcNext"></div>
+    <div id="tcCats" role="group" aria-label="Trophy categories"></div>
+    <div id="tcGrid"></div>
+  </div>
+  <div id="prPane" hidden>
   <section class="prsec"><h2>New in the last 30 days</h2><div class="recent" id="prRecent"></div></section>
   <section class="prsec"><h2>Lifts</h2><p class="hint">Heaviest working set per exercise, plus an estimated 1-rep max from your best set of 12 reps or fewer.</p><div id="prLifts"></div></section>
   <section class="prsec"><h2>Cardio</h2><p class="hint">For distance records, runs between the full distance and 10% longer count, with the time scaled to the exact distance using that run's average pace.</p><div id="prRuns"></div></section>
   <section class="prsec"><h2>Hyrox</h2><div id="prHyrox"></div></section>
+</div>
 </main>
 </div>
 
@@ -422,6 +486,8 @@ table.prs{width:100%;border-collapse:collapse}
     <div class="chgrid" id="chGrid"></div>
   </div>
 </div>
+<div class="sheet" id="tdSheet" hidden><div class="panel" role="dialog" aria-label="Trophy"><header style="justify-content:flex-end"><button type="button" id="tdClose">Close</button></header><div id="tdBody"></div></div></div>
+<button class="ttoast" id="tToast" hidden aria-live="polite"></button>
 <div class="picker" id="picker" hidden role="dialog" aria-labelledby="pkTitle">
   <div class="pk-top"><div class="pk-in">
     <header><h2 id="pkTitle">Choose exercise</h2><button type="button" id="pkClose">Done</button></header>
@@ -1348,6 +1414,165 @@ function renderWatch(){
 }
 document.querySelectorAll('[data-wsrc]').forEach(inp=>inp.addEventListener('change',ev=>{handleWatchFiles(ev.target.files,ev.target.dataset.wsrc);ev.target.value=''}));
 $('#wGo').addEventListener('click',doWatchImport);
+/* ---------- trophy case ---------- */
+const TIERS={bronze:{n:'Bronze',c1:'#D59A6A',c2:'#8A5532'},silver:{n:'Silver',c1:'#E3E7EC',c2:'#8D949D'},gold:{n:'Gold',c1:'#F0D59A',c2:'#A9843F'},platinum:{n:'Platinum',c1:'#EAF4F6',c2:'#7FA2AD'}};
+const TG={star:P('M24 7L28.9 18.2L41 19.3L31.8 27.3L34.6 39.2L24 32.9L13.4 39.2L16.2 27.3L7 19.3L19.1 18.2Z'),
+  flame:P('M24 6C26 14 34 17 34 28A10 10 0 0 1 14 28C14 22 18 19 19 14C21 18 22 20 24 21C25 16 24 11 24 6Z'),
+  pen:P('M31 9L39 17L19 37L10 39L12 30ZM27 13L35 21'),clock:C(24,25,15)+P('M24 16V25L30 29M20 6H28'),
+  stack:P('M8 18L24 10L40 18L24 26ZM8 25L24 33L40 25M8 32L24 40L40 32'),heart:P('M24 39S8 29 8 18A8 8 0 0 1 24 14A8 8 0 0 1 40 18C40 29 24 39 24 39Z'),
+  plate:C(24,24,15)+C(24,24,5)+C(24,24,10)};
+const LIFT_KEYS={bench:['bench press','barbell bench press'],squat:['back squat','squat','barbell squat'],dead:['deadlift','conventional deadlift'],ohp:['overhead press','military press','barbell overhead press']};
+const T=(id,cat,tier,name,desc,metric,target,opts)=>Object.assign({id,cat,tier,name,desc,metric,target},opts||{});
+const mi=v=>(+v).toLocaleString(undefined,{maximumFractionDigits:1});
+const TROPHIES=[
+  T('first','Overall','bronze','First rep','Log your first workout.','sessions',1,{g:'star'}),
+  T('s25','Overall','bronze','Showing up','Log 25 workouts.','sessions',25,{g:'star'}),
+  T('s100','Overall','silver','Centurion','Log 100 workouts.','sessions',100,{g:'star'}),
+  T('s250','Overall','gold','Lifer','Log 250 workouts.','sessions',250,{g:'star'}),
+  T('s500','Overall','platinum','Five hundred club','Log 500 workouts.','sessions',500,{g:'star'}),
+  T('h25','Overall','bronze','Clocked in','25 hours of training.','hours',25,{g:'clock',u:'h'}),
+  T('h100','Overall','silver','Time served','100 hours of training.','hours',100,{g:'clock',u:'h'}),
+  T('h500','Overall','gold','Ten thousand hours, started','500 hours of training.','hours',500,{g:'clock',u:'h'}),
+  T('w4','Consistency','bronze','On a roll','Train at least once a week, 4 weeks in a row.','streak',4,{g:'flame',u:'wk'}),
+  T('w12','Consistency','silver','Habit formed','12 weeks in a row.','streak',12,{g:'flame',u:'wk'}),
+  T('w26','Consistency','gold','Half a year','26 weeks in a row.','streak',26,{g:'flame',u:'wk'}),
+  T('w52','Consistency','platinum','Full lap','52 weeks in a row.','streak',52,{g:'flame',u:'wk'}),
+  T('n25','Consistency','silver','The journal','Write notes on 25 workouts.','notes',25,{g:'pen'}),
+  T('l1','Lift','bronze','Iron initiate','Log your first lift.','lift',1,{t:'lift'}),
+  T('l50','Lift','silver','Regular','Log 50 lifts.','lift',50,{t:'lift'}),
+  T('l200','Lift','gold','Iron devotee','Log 200 lifts.','lift',200,{t:'lift'}),
+  T('v100k','Lift','bronze','100K club','Lift 100,000 lb in total.','vol',100000,{g:'stack',u:'lb'}),
+  T('v1m','Lift','gold','Million-pound club','Lift 1,000,000 lb in total.','vol',1000000,{g:'stack',u:'lb'}),
+  T('v5m','Lift','platinum','Five million','Lift 5,000,000 lb in total.','vol',5000000,{g:'stack',u:'lb'}),
+  T('b135','Lift','bronze','One plate bench','Bench press 135 lb.','bench',135,{g:'plate',u:'lb'}),
+  T('b225','Lift','silver','Two plate bench','Bench press 225 lb.','bench',225,{g:'plate',u:'lb'}),
+  T('b315','Lift','gold','Three plate bench','Bench press 315 lb.','bench',315,{g:'plate',u:'lb'}),
+  T('q225','Lift','bronze','Two plate squat','Back squat 225 lb.','squat',225,{g:'plate',u:'lb'}),
+  T('q315','Lift','silver','Three plate squat','Back squat 315 lb.','squat',315,{g:'plate',u:'lb'}),
+  T('q405','Lift','gold','Four plate squat','Back squat 405 lb.','squat',405,{g:'plate',u:'lb'}),
+  T('d315','Lift','bronze','Three plate pull','Deadlift 315 lb.','dead',315,{g:'plate',u:'lb'}),
+  T('d405','Lift','silver','Four plate pull','Deadlift 405 lb.','dead',405,{g:'plate',u:'lb'}),
+  T('d495','Lift','gold','Five plate pull','Deadlift 495 lb.','dead',495,{g:'plate',u:'lb'}),
+  T('d585','Lift','platinum','Six plate pull','Deadlift 585 lb.','dead',585,{g:'plate',u:'lb'}),
+  T('o135','Lift','silver','Plate overhead','Overhead press 135 lb.','ohp',135,{g:'plate',u:'lb'}),
+  T('k1000','Lift','gold','1,000 lb total','Best squat + bench + deadlift adds up to 1,000 lb.','total',1000,{g:'plate',u:'lb'}),
+  T('r1','Run','bronze','First strides','Log your first run.','run',1,{t:'run'}),
+  T('rm26','Run','bronze','Marathon, banked','Run 26.2 miles in total.','runMi',26.2,{t:'run',u:'mi'}),
+  T('rm100','Run','silver','100-mile legs','Run 100 miles in total.','runMi',100,{t:'run',u:'mi'}),
+  T('rm500','Run','gold','500-mile legs','Run 500 miles in total.','runMi',500,{t:'run',u:'mi'}),
+  T('rm1000','Run','platinum','Thousand-miler','Run 1,000 miles in total.','runMi',1000,{t:'run',u:'mi'}),
+  T('r10k','Run','bronze','10K','Run 6.2 miles in one go.','longRun',6.2,{t:'run',u:'mi'}),
+  T('rhm','Run','silver','Half marathon','Run 13.1 miles in one go.','longRun',13.1,{t:'run',u:'mi'}),
+  T('rfm','Run','gold','Marathoner','Run 26.2 miles in one go.','longRun',26.2,{t:'run',u:'mi'}),
+  T('r5k25','Run','silver','Sub-25 5K','Run a 5K in under 25 minutes.','fast5k',1500,{t:'run',low:true,u:'time'}),
+  T('r5k20','Run','gold','Sub-20 5K','Run a 5K in under 20 minutes.','fast5k',1200,{t:'run',low:true,u:'time'}),
+  T('hy1','Hyrox','bronze','Into the arena','Log your first Hyrox session.','hyrox',1,{t:'hyrox'}),
+  T('hyf','Hyrox','silver','Finisher','Complete a full Hyrox simulation.','hyFull',1,{t:'hyrox'}),
+  T('hy90','Hyrox','gold','Sub 1:30','Full simulation under 1 hour 30.','hyBest',5400,{t:'hyrox',low:true,u:'time'}),
+  T('hy75','Hyrox','platinum','Sub 1:15','Full simulation under 1 hour 15.','hyBest',4500,{t:'hyrox',low:true,u:'time'}),
+  T('sw1','Swim','bronze','Making waves','Log your first swim.','swim',1,{t:'swim'}),
+  T('swm','Swim','silver','Swim a mile','Swim 1,760 yd in one session.','longSwim',1760,{t:'swim',u:'yd'}),
+  T('sw50k','Swim','gold','50K yards','Swim 50,000 yd in total.','swimYd',50000,{t:'swim',u:'yd'}),
+  T('bk1','Bike','bronze','Wheels up','Log your first ride.','bike',1,{t:'bike'}),
+  T('bk50','Bike','silver','Half century','Ride 50 miles in one go.','longRide',50,{t:'bike',u:'mi'}),
+  T('bk100','Bike','gold','Century','Ride 100 miles in one go.','longRide',100,{t:'bike',u:'mi'}),
+  T('bkm1k','Bike','gold','1,000 miles in the saddle','Ride 1,000 miles in total.','bikeMi',1000,{t:'bike',u:'mi'}),
+  T('bk20','Bike','silver','20 mph club','Average 20 mph on a ride of 10 miles or more.','rideSpeed',20,{t:'bike',u:'mph'}),
+  T('hi10','HIIT','bronze','Heart rate up','Log 10 HIIT sessions.','hiit',10,{t:'hiit'}),
+  T('hi50','HIIT','silver','Engine room','Log 50 HIIT sessions.','hiit',50,{t:'hiit'}),
+  T('wk100','Walk & hike','bronze','Wanderer','Walk or hike 100 miles in total.','footMi',100,{t:'walk',u:'mi'}),
+  T('hk3k','Walk & hike','silver','Summit day','Climb 3,000 ft on one hike.','hikeClimb',3000,{t:'hike',u:'ft'}),
+  T('hkev','Walk & hike','platinum','Everest, in parts','Climb 29,032 ft across all hikes.','climbTotal',29032,{t:'hike',u:'ft'}),
+  T('rw1','Row','bronze','Catch and drive','Log your first row.','row',1,{t:'row'}),
+  T('rw100k','Row','silver','100K meters','Row 100,000 m in total.','rowM',100000,{t:'row',u:'m'}),
+  T('rwhm','Row','gold','Half marathon row','Row 21,097 m in one session.','longRow',21097,{t:'row',u:'m'}),
+  T('yg10','Recovery','bronze','Loose ends','10 yoga or mobility sessions.','recov',10,{t:'yoga'}),
+  T('yg50','Recovery','silver','Well oiled','50 yoga or mobility sessions.','recov',50,{t:'yoga'}),
+  T('sp10','Sport','bronze','Game time','Log 10 sport sessions.','sport',10,{t:'sport'}),
+  T('wx7','Recovery','bronze','Synced up','Import 7 days of watch health data.','healthDays',7,{g:'heart'})
+];
+const TCATS=['Overall','Consistency','Lift','Run','Hyrox','Swim','Bike','HIIT','Walk & hike','Row','Recovery','Sport'];
+let TROPHY={list:[],earned:new Set(),ready:false},tcat='All',prtab='trophies';
+function computeTrophies(){
+  const all=[...state.entries.values()].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.created||0)-(b.created||0));
+  const m={sessions:0,hours:0,streak:0,notes:0,lift:0,vol:0,bench:0,squat:0,dead:0,ohp:0,total:0,run:0,runMi:0,longRun:0,fast5k:0,hyrox:0,hyFull:0,hyBest:0,swim:0,longSwim:0,swimYd:0,bike:0,longRide:0,bikeMi:0,rideSpeed:0,hiit:0,footMi:0,hikeClimb:0,climbTotal:0,row:0,longRow:0,rowM:0,recov:0,sport:0,healthDays:0};
+  const got={};let run=0,lastWk='';
+  const check=e=>TROPHIES.forEach(t=>{if(got[t.id])return;const v=m[t.metric];if(t.low?(v>0&&v<t.target):v>=t.target)got[t.id]={date:e.date,id:e.id}});
+  const best=(k,v)=>{if(v>m[k])m[k]=v};
+  all.forEach(e=>{
+    const d=e.data||{};m.sessions++;m.hours+=activeSec(e)/3600;if(e.notes)m.notes++;
+    const wk=ymd(monday(parseYmd(e.date)));if(wk!==lastWk){run=lastWk&&ymd(addDays(parseYmd(lastWk),7))===wk?run+1:1;lastWk=wk;best('streak',run)}
+    if(m[e.type]!==undefined&&['lift','run','hyrox','swim','bike','hiit','row','sport'].includes(e.type))m[e.type]++;
+    if(e.type==='lift'){m.vol+=volume(e);(d.ex||[]).forEach(x=>{const k=nk(x.name);Object.entries(LIFT_KEYS).forEach(([lk,names])=>{if(names.includes(k))workSets(x).forEach(z=>best(lk,num(z.w)))})});m.total=m.bench&&m.squat&&m.dead?m.bench+m.squat+m.dead:0}
+    if(e.type==='run'){const dist=num(d.dist),t=num(d.time);m.runMi+=dist;best('longRun',dist);if(dist>=3.07&&dist<=3.42&&t){const v=dist<=3.107?t:t*3.107/dist;if(!m.fast5k||v<m.fast5k)m.fast5k=v}}
+    if(e.type==='hyrox'&&/full/i.test(d.kind||'')){m.hyFull++;if(num(d.total)&&(!m.hyBest||num(d.total)<m.hyBest))m.hyBest=num(d.total)}
+    if(e.type==='swim'){const y=num(d.dist)*((d.unit||'yd')==='m'?M2YD:1);m.swimYd+=y;best('longSwim',y)}
+    if(e.type==='bike'){const dist=num(d.dist),t=num(d.time);m.bikeMi+=dist;best('longRide',dist);if(dist>=10&&t)best('rideSpeed',dist/(t/3600))}
+    if(e.type==='walk'||e.type==='hike'){m.footMi+=num(d.dist)}
+    if(e.type==='hike'){best('hikeClimb',num(d.elev));m.climbTotal+=num(d.elev)}
+    if(e.type==='row'){const r=num(d.dist);m.rowM+=r;best('longRow',r)}
+    if(e.type==='yoga'||e.type==='mobility')m.recov++;
+    check(e);
+  });
+  m.healthDays=state.health.size;
+  if(m.healthDays>=7&&!got.wx7)got.wx7={date:[...state.health.keys()].sort()[6]};
+  const list=TROPHIES.map(t=>{const v=m[t.metric],g=got[t.id];return Object.assign({},t,{value:v,earned:!!g,on:g&&g.date,via:g&&g.id,pct:g?1:t.low?(v?Math.min(.99,t.target/v):0):Math.min(.99,v/t.target)})});
+  const earned=new Set(list.filter(t=>t.earned).map(t=>t.id));
+  if(TROPHY.ready&&state.mode==='synced'){const fresh=list.filter(t=>t.earned&&!TROPHY.earned.has(t.id));if(fresh.length)toastTrophy(fresh)}
+  TROPHY={list,earned,ready:state.mode==='synced'};
+}
+const fmtVal=(t,v)=>t.u==='time'?(v?fmt(v):'—'):t.u==='h'?mi(v)+' h':t.u==='wk'?Math.round(v)+' wk':t.u?mi(v)+' '+t.u:String(Math.round(v));
+const fmtTarget=t=>t.u==='time'?'under '+fmt(t.target):t.u==='h'?t.target+' h':t.u==='wk'?t.target+' wk':t.u?mi(t.target)+' '+t.u:String(t.target);
+function medal(t,size){
+  const tr=TIERS[t.tier],id='md'+t.id+(size||'');
+  const glyph=t.g?TG[t.g]:(TICON[t.t]||TG.star);
+  return '<svg viewBox="0 0 48 48" class="medal'+(t.earned?'':' locked')+'" aria-hidden="true"><defs><linearGradient id="'+id+'" x1="6" y1="4" x2="42" y2="46" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="'+tr.c1+'"/><stop offset="1" stop-color="'+tr.c2+'"/></linearGradient></defs>'+
+    '<path d="M24 2L43 13V35L24 46L5 35V13Z" fill="'+(t.earned?'url(#'+id+')':'#16181b')+'" stroke="'+(t.earned?'rgba(255,255,255,.35)':'rgba(255,255,255,.12)')+'" stroke-width="1"/>'+
+    '<path d="M24 6.5L39.2 15.3V32.7L24 41.5L8.8 32.7V15.3Z" fill="none" stroke="'+(t.earned?'rgba(0,0,0,.28)':'rgba(255,255,255,.06)')+'" stroke-width="1"/>'+
+    '<g transform="translate(11.5 11.5) scale(.52)" fill="none" stroke="'+(t.earned?'#1b1408':'#5b5d62')+'" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">'+glyph.replace(/fill="currentColor"/g,'fill="'+(t.earned?'#1b1408':'#5b5d62')+'"')+'</g></svg>';
+}
+function renderTrophies(){
+  computeTrophies();
+  const L=TROPHY.list,n=L.filter(t=>t.earned).length;
+  document.querySelectorAll('[data-prtab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.prtab===prtab)));
+  $('#tcPane').hidden=prtab!=='trophies';$('#prPane').hidden=prtab!=='records';
+  if(prtab==='records'){renderPRs();return}
+  const pct=Math.round(n/L.length*100),C2=2*Math.PI*26;
+  const recent=L.filter(t=>t.earned).sort((a,b)=>a.on<b.on?1:-1).slice(0,6);
+  const nextUp=L.filter(t=>!t.earned&&t.pct>0).sort((a,b)=>b.pct-a.pct).slice(0,3);
+  $('#tcHead').innerHTML='<div class="tc-ring"><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="26" stroke="var(--line2)" stroke-width="4" fill="none"/><circle cx="30" cy="30" r="26" stroke="var(--gold)" stroke-width="4" fill="none" stroke-linecap="round" stroke-dasharray="'+(C2*n/L.length).toFixed(1)+' '+C2.toFixed(1)+'" transform="rotate(-90 30 30)"/></svg><b>'+pct+'%</b></div>'+
+    '<div><div class="tc-big">'+n+' <span>of '+L.length+' trophies</span></div><div class="tc-tiers">'+['bronze','silver','gold','platinum'].map(k=>'<span><i style="background:linear-gradient(135deg,'+TIERS[k].c1+','+TIERS[k].c2+')"></i>'+L.filter(t=>t.tier===k&&t.earned).length+'</span>').join('')+'</div></div>';
+  $('#tcRecent').innerHTML=recent.length?'<h3 class="tc-h">Recently earned</h3><div class="tc-shelf">'+recent.map(t=>'<button class="tc-mini" data-trophy="'+t.id+'">'+medal(t,'r')+'<span>'+esc(t.name)+'</span></button>').join('')+'</div>':'';
+  $('#tcNext').innerHTML=nextUp.length?'<h3 class="tc-h">Closest to unlocking</h3>'+nextUp.map(t=>'<button class="tc-next" data-trophy="'+t.id+'">'+medal(t,'n')+'<span><b>'+esc(t.name)+'</b><small>'+esc(fmtVal(t,t.value))+' of '+esc(fmtTarget(t))+'</small><i class="bar"><i style="width:'+Math.round(t.pct*100)+'%"></i></i></span></button>').join(''):'';
+  const cats=TCATS.filter(c=>L.some(t=>t.cat===c));
+  $('#tcCats').innerHTML=['All'].concat(cats).map(c=>'<button data-tcat="'+esc(c)+'" aria-pressed="'+(c===tcat)+'">'+esc(c)+'</button>').join('');
+  $('#tcGrid').innerHTML=cats.filter(c=>tcat==='All'||c===tcat).map(c=>{const ts=L.filter(t=>t.cat===c);return '<h3 class="tc-h">'+esc(c)+' <span>'+ts.filter(t=>t.earned).length+'/'+ts.length+'</span></h3><div class="tc-grid">'+
+    ts.map(t=>'<button class="tc-card'+(t.earned?' on':'')+'" data-trophy="'+t.id+'">'+medal(t)+'<b>'+esc(t.name)+'</b><small>'+(t.earned?esc(TIERS[t.tier].n)+' · '+esc(nice(parseYmd(t.on))):esc(fmtTarget(t)))+'</small>'+(t.earned?'':'<i class="bar"><i style="width:'+Math.round(t.pct*100)+'%"></i></i>')+'</button>').join('')+'</div>'}).join('');
+}
+function openTrophy(id){
+  const t=TROPHY.list.find(x=>x.id===id);if(!t)return;
+  const e=t.via&&state.entries.get(t.via);
+  $('#tdBody').innerHTML='<div class="td-medal">'+medal(t,'d')+'</div><div class="td-tier '+t.tier+'">'+esc(TIERS[t.tier].n)+' · '+esc(t.cat)+'</div><h2>'+esc(t.name)+'</h2><p class="td-desc">'+esc(t.desc)+'</p>'+
+    (t.earned?'<p class="td-when">Earned '+esc(nice(parseYmd(t.on)))+'</p>'+(e?'<button class="bigbtn" data-goday="'+esc(e.date)+'">See the workout: '+esc(describe(e).head)+'</button>':'')
+      :'<div class="td-prog"><div><b>'+esc(fmtVal(t,t.value))+'</b><span>'+(t.low?'best so far':'so far')+'</span></div><div><b>'+esc(fmtTarget(t))+'</b><span>to unlock</span></div></div><i class="bar big"><i style="width:'+Math.round(t.pct*100)+'%"></i></i>');
+  $('#tdSheet').hidden=false;
+}
+let toastTimer=null;
+function toastTrophy(list){
+  const t=list[0],el=$('#tToast');
+  el.innerHTML=medal(t,'t')+'<span><small>Trophy unlocked'+(list.length>1?' (+'+(list.length-1)+' more)':'')+'</small><b>'+esc(t.name)+'</b></span>';
+  el.dataset.trophy=t.id;el.hidden=false;el.classList.remove('show');void el.offsetWidth;el.classList.add('show');
+  try{navigator.vibrate&&navigator.vibrate(40)}catch(e){}
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>{el.hidden=true},5200);
+}
+$('#tToast').addEventListener('click',()=>{const id=$('#tToast').dataset.trophy;$('#tToast').hidden=true;if(location.hash!=='#prs')location.hash='#prs';setTimeout(()=>openTrophy(id),50)});
+$('#prView').addEventListener('click',ev=>{
+  const b=ev.target.closest('button');if(!b)return;
+  if(b.dataset.tcat){tcat=b.dataset.tcat;renderTrophies();return}
+  if(b.dataset.prtab){prtab=b.dataset.prtab;renderTrophies();return}
+  if(b.dataset.trophy)openTrophy(b.dataset.trophy);
+});
+$('#tdSheet').addEventListener('click',ev=>{if(ev.target.id==='tdSheet'||ev.target.id==='tdClose'||ev.target.closest('[data-goday]'))$('#tdSheet').hidden=true});
 /* ---------- exercise picker ---------- */
 let pickGroup='All';
 function openPicker(){$('#picker').hidden=false;$('#pkSearch').value='';$('#pkNew').hidden=true;renderPicker();setTimeout(()=>$('#pkSearch').focus(),50)}
@@ -1496,8 +1721,8 @@ function render(){
   [['tabLog','log'],['tabWeek','week'],['tabRt','routines'],['tabPrs','prs'],['tabWatch','watch']].forEach(([id,v])=>$('#'+id).setAttribute('aria-current',view===v?'page':'false'));
   $('#logView').hidden=view!=='log';$('#weekView').hidden=view!=='week';$('#prView').hidden=view!=='prs';$('#rtView').hidden=view!=='routines';$('#watchView').hidden=view!=='watch';$('#weekSec').hidden=view==='prs'||view==='routines'||view==='watch';
   document.querySelectorAll('[data-add],#addWorkout').forEach(b=>b.disabled=state.mode==='connecting');
-  computePRs();
-  if(view==='prs'){renderPRs();return}
+  computePRs();computeTrophies();
+  if(view==='prs'){renderTrophies();return}
   if(view==='routines'){renderRoutines();return}
   if(view==='watch'){renderWatch();return}
   renderStrip();
