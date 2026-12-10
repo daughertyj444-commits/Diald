@@ -470,7 +470,7 @@ table.prs{width:100%;border-collapse:collapse}
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,signOut} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
-import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,setDoc,deleteDoc,onSnapshot,writeBatch} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
+import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,memoryLocalCache,clearIndexedDbPersistence,collection,doc,setDoc,deleteDoc,onSnapshot,writeBatch} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 {
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1681,7 +1681,18 @@ if(!cfg.apiKey||/PASTE/i.test(cfg.apiKey)){
   show('gate');$('#gateIntro').textContent='Setup needed: paste your Firebase settings into config.js (README step 2).';$('#authForm').hidden=true;
 }else{
   const fb=initializeApp(cfg),auth=getAuth(fb);fbApp=fb;
-  fdb=initializeFirestore(fb,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()}),ignoreUndefinedProperties:true});
+  // Recovery: if a previous open got stuck loading, clear the on-device copy once; if that fails, use cloud-only for this visit.
+  let recover='';try{recover=sessionStorage.getItem('diald.recover')||''}catch(e){}
+  if(recover==='memory'){fdb=initializeFirestore(fb,{localCache:memoryLocalCache(),ignoreUndefinedProperties:true})}
+  else{
+    fdb=initializeFirestore(fb,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()}),ignoreUndefinedProperties:true});
+    if(recover==='clear'){try{await clearIndexedDbPersistence(fdb);try{sessionStorage.setItem('diald.recover','cleared')}catch(e){}}catch(e){try{sessionStorage.setItem('diald.recover','memory')}catch(_){}location.reload()}}
+  }
+  const stuck=()=>{let r='';try{r=sessionStorage.getItem('diald.recover')||''}catch(e){}
+    if(!r){try{sessionStorage.setItem('diald.recover','clear')}catch(e){}status('Refreshing your saved data\u2026');setTimeout(()=>location.reload(),300);return}
+    if(r==='clear'||r==='cleared'){try{sessionStorage.setItem('diald.recover','memory')}catch(e){}status('Loading straight from the cloud\u2026');setTimeout(()=>location.reload(),300);return}
+    status('Still can\u2019t load your workouts. Check your connection, close any other Diald tabs, then reload.',true);
+    $('#status').insertAdjacentHTML('beforeend',' <button type="button" onclick="location.reload()" style="min-height:32px;font-size:13px">Reload</button>');};
   let unsub=null;
   const msg=t=>{$('#aMsg').textContent=t||''};
   const creds=()=>({e:$('#aEmail').value.trim(),p:$('#aPass').value});
@@ -1698,7 +1709,9 @@ if(!cfg.apiKey||/PASTE/i.test(cfg.apiKey)){
     col={doc:id=>({set:v=>setDoc(ref(id),v),delete:()=>deleteDoc(ref(id))})};
     $('#acctEmail').textContent='Signed in as '+(u.email||'you')+'. Your log is private to this account.';
     state.mode='connecting';status('Loading your workouts…');show('app');render();
+    const stuckTimer=setTimeout(()=>{if(state.mode==='connecting')stuck()},9000);
     unsub=onSnapshot(collection(fdb,'users',u.uid,'workouts'),{includeMetadataChanges:true},snap=>{
+      clearTimeout(stuckTimer);
       state.entries.clear();state.custom.clear();state.routines.clear();state.weeknotes.clear();state.aisums.clear();state.health.clear();
       snap.docs.forEach(d=>{const v=d.data();if(!v||!v.id)return;if(v.type==='exdef'){state.custom.set(nk(v.name),v);return}if(v.type==='routine'){state.routines.set(v.id,v);return}if(v.type==='weeknote'){state.weeknotes.set(v.week,v);return}if(v.type==='aisum'){state.aisums.set(v.week,v);return}if(v.type==='health'){state.health.set(v.date,v);return}state.entries.set(v.id,{...v,data:{...(v.data||{})}})});
       state.mode='synced';
