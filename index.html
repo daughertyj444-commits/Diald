@@ -3,17 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1f4bff">
+<meta name="theme-color" content="#131416">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Diald">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <title>Diald</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..900&family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE: direct, coach-like, quick to use between sets
    IDEA: the gym whiteboard / training journal: a week laid out in columns, each session chalked in its colour
@@ -51,7 +51,7 @@ button:disabled{opacity:.45;cursor:default}
 <script>setTimeout(function(){var b=document.getElementById('boot');if(b&&!b.hidden)b.textContent='Couldn\u2019t load the app. Check your connection, then close and reopen it.'},15000)</script>
 <div class="gate" id="gate" hidden>
   <div class="box">
-    <h1>Diald</h1>
+    <div class="crest"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="0 0 64 64" fill="none" stroke="#C2A774" stroke-linecap="round"><circle cx="32" cy="6.2" r="3.4" stroke-width="1.6"/><path d="M29.2 9.6h5.6v3.2a1 1 0 0 1-1 1h-3.6a1 1 0 0 1-1-1z" fill="#C2A774" stroke="none"/><path d="M30.4 13.8h3.2v2.2h-3.2z" fill="#C2A774" stroke="none"/><circle cx="32" cy="38" r="22.6" stroke-width="2.2"/><circle cx="32" cy="38" r="20.4" stroke-width=".6" opacity=".5"/><line x1="32.00" y1="23.40" x2="32.00" y2="19.40" stroke-width="1.5" opacity="1"/><line x1="33.82" y1="20.70" x2="33.94" y2="19.50" stroke-width="0.45" opacity="0.55"/><line x1="35.62" y1="20.98" x2="35.87" y2="19.81" stroke-width="0.45" opacity="0.55"/><line x1="37.38" y1="21.45" x2="37.75" y2="20.31" stroke-width="0.45" opacity="0.55"/><line x1="39.08" y1="22.10" x2="39.57" y2="21.01" stroke-width="0.45" opacity="0.55"/><line x1="40.10" y1="23.97" x2="41.30" y2="21.89" stroke-width="1.1" opacity="1"/><line x1="42.23" y1="23.92" x2="42.93" y2="22.95" stroke-width="0.45" opacity="0.55"/><line x1="43.64" y1="25.07" x2="44.45" y2="24.18" stroke-width="0.45" opacity="0.55"/><line x1="44.93" y1="26.36" x2="45.82" y2="25.55" stroke-width="0.45" opacity="0.55"/><line x1="46.08" y1="27.77" x2="47.05" y2="27.07" stroke-width="0.45" opacity="0.55"/><line x1="46.03" y1="29.90" x2="48.11" y2="28.70" stroke-width="1.1" opacity="1"/><line x1="47.90" y1="30.92" x2="48.99" y2="30.43" stroke-width="0.45" opacity="0.55"/><line x1="48.55" y1="32.62" x2="49.69" y2="32.25" stroke-width="0.45" opacity="0.55"/><line x1="49.02" y1="34.38" x2="50.19" y2="34.13" stroke-width="0.45" opacity="0.55"/><line x1="49.30" y1="36.18" x2="50.50" y2="36.06" stroke-width="0.45" opacity="0.55"/><line x1="46.60" y1="38.00" x2="50.60" y2="38.00" stroke-width="1.5" opacity="1"/><line x1="49.30" y1="39.82" x2="50.50" y2="39.94" stroke-width="0.45" opacity="0.55"/><line x1="49.02" y1="41.62" x2="50.19" y2="41.87" stroke-width="0.45" opacity="0.55"/><line x1="48.55" y1="43.38" x2="49.69" y2="43.75" stroke-width="0.45" opacity="0.55"/><line x1="47.90" y1="45.08" x2="48.99" y2="45.57" stroke-width="0.45" opacity="0.55"/><line x1="46.03" y1="46.10" x2="48.11" y2="47.30" stroke-width="1.1" opacity="1"/><line x1="46.08" y1="48.23" x2="47.05" y2="48.93" stroke-width="0.45" opacity="0.55"/><line x1="44.93" y1="49.64" x2="45.82" y2="50.45" stroke-width="0.45" opacity="0.55"/><line x1="43.64" y1="50.93" x2="44.45" y2="51.82" stroke-width="0.45" opacity="0.55"/><line x1="42.23" y1="52.08" x2="42.93" y2="53.05" stroke-width="0.45" opacity="0.55"/><line x1="40.10" y1="52.03" x2="41.30" y2="54.11" stroke-width="1.1" opacity="1"/><line x1="39.08" y1="53.90" x2="39.57" y2="54.99" stroke-width="0.45" opacity="0.55"/><line x1="37.38" y1="54.55" x2="37.75" y2="55.69" stroke-width="0.45" opacity="0.55"/><line x1="35.62" y1="55.02" x2="35.87" y2="56.19" stroke-width="0.45" opacity="0.55"/><line x1="33.82" y1="55.30" x2="33.94" y2="56.50" stroke-width="0.45" opacity="0.55"/><line x1="32.00" y1="52.60" x2="32.00" y2="56.60" stroke-width="1.5" opacity="1"/><line x1="30.18" y1="55.30" x2="30.06" y2="56.50" stroke-width="0.45" opacity="0.55"/><line x1="28.38" y1="55.02" x2="28.13" y2="56.19" stroke-width="0.45" opacity="0.55"/><line x1="26.62" y1="54.55" x2="26.25" y2="55.69" stroke-width="0.45" opacity="0.55"/><line x1="24.92" y1="53.90" x2="24.43" y2="54.99" stroke-width="0.45" opacity="0.55"/><line x1="23.90" y1="52.03" x2="22.70" y2="54.11" stroke-width="1.1" opacity="1"/><line x1="21.77" y1="52.08" x2="21.07" y2="53.05" stroke-width="0.45" opacity="0.55"/><line x1="20.36" y1="50.93" x2="19.55" y2="51.82" stroke-width="0.45" opacity="0.55"/><line x1="19.07" y1="49.64" x2="18.18" y2="50.45" stroke-width="0.45" opacity="0.55"/><line x1="17.92" y1="48.23" x2="16.95" y2="48.93" stroke-width="0.45" opacity="0.55"/><line x1="17.97" y1="46.10" x2="15.89" y2="47.30" stroke-width="1.1" opacity="1"/><line x1="16.10" y1="45.08" x2="15.01" y2="45.57" stroke-width="0.45" opacity="0.55"/><line x1="15.45" y1="43.38" x2="14.31" y2="43.75" stroke-width="0.45" opacity="0.55"/><line x1="14.98" y1="41.62" x2="13.81" y2="41.87" stroke-width="0.45" opacity="0.55"/><line x1="14.70" y1="39.82" x2="13.50" y2="39.94" stroke-width="0.45" opacity="0.55"/><line x1="17.40" y1="38.00" x2="13.40" y2="38.00" stroke-width="1.5" opacity="1"/><line x1="14.70" y1="36.18" x2="13.50" y2="36.06" stroke-width="0.45" opacity="0.55"/><line x1="14.98" y1="34.38" x2="13.81" y2="34.13" stroke-width="0.45" opacity="0.55"/><line x1="15.45" y1="32.62" x2="14.31" y2="32.25" stroke-width="0.45" opacity="0.55"/><line x1="16.10" y1="30.92" x2="15.01" y2="30.43" stroke-width="0.45" opacity="0.55"/><line x1="17.97" y1="29.90" x2="15.89" y2="28.70" stroke-width="1.1" opacity="1"/><line x1="17.92" y1="27.77" x2="16.95" y2="27.07" stroke-width="0.45" opacity="0.55"/><line x1="19.07" y1="26.36" x2="18.18" y2="25.55" stroke-width="0.45" opacity="0.55"/><line x1="20.36" y1="25.07" x2="19.55" y2="24.18" stroke-width="0.45" opacity="0.55"/><line x1="21.77" y1="23.92" x2="21.07" y2="22.95" stroke-width="0.45" opacity="0.55"/><line x1="23.90" y1="23.97" x2="22.70" y2="21.89" stroke-width="1.1" opacity="1"/><line x1="24.92" y1="22.10" x2="24.43" y2="21.01" stroke-width="0.45" opacity="0.55"/><line x1="26.62" y1="21.45" x2="26.25" y2="20.31" stroke-width="0.45" opacity="0.55"/><line x1="28.38" y1="20.98" x2="28.13" y2="19.81" stroke-width="0.45" opacity="0.55"/><line x1="30.18" y1="20.70" x2="30.06" y2="19.50" stroke-width="0.45" opacity="0.55"/><line x1="34.49" y1="39.68" x2="24.54" y2="32.97" stroke-width="2.2"/><line x1="29.40" y1="39.50" x2="44.56" y2="30.75" stroke-width="1.4"/><circle cx="32" cy="38" r="2" fill="#C2A774" stroke="none"/></svg><b>Diald</b><small>Training journal</small></div>
     <p id="gateIntro">Sign in to sync your training between your phone and computer.</p>
     <form id="authForm" novalidate>
       <label class="fld"><span>Email</span><input type="email" id="aEmail" autocomplete="username" required></label>
@@ -74,7 +74,7 @@ button:disabled{opacity:.45;cursor:default}
 .status.err{color:var(--run)}
 </style>
 <header class="top">
-  <h1>Diald</h1>
+  <h1 style="margin:0"><a class="brand" href="#log" aria-label="Diald home"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="0 0 64 64" fill="none" stroke="#C2A774" stroke-linecap="round"><circle cx="32" cy="6.2" r="3.4" stroke-width="1.6"/><path d="M29.2 9.6h5.6v3.2a1 1 0 0 1-1 1h-3.6a1 1 0 0 1-1-1z" fill="#C2A774" stroke="none"/><path d="M30.4 13.8h3.2v2.2h-3.2z" fill="#C2A774" stroke="none"/><circle cx="32" cy="38" r="22.6" stroke-width="2.2"/><circle cx="32" cy="38" r="20.4" stroke-width=".6" opacity=".5"/><line x1="32.00" y1="23.40" x2="32.00" y2="19.40" stroke-width="1.5" opacity="1"/><line x1="33.82" y1="20.70" x2="33.94" y2="19.50" stroke-width="0.45" opacity="0.55"/><line x1="35.62" y1="20.98" x2="35.87" y2="19.81" stroke-width="0.45" opacity="0.55"/><line x1="37.38" y1="21.45" x2="37.75" y2="20.31" stroke-width="0.45" opacity="0.55"/><line x1="39.08" y1="22.10" x2="39.57" y2="21.01" stroke-width="0.45" opacity="0.55"/><line x1="40.10" y1="23.97" x2="41.30" y2="21.89" stroke-width="1.1" opacity="1"/><line x1="42.23" y1="23.92" x2="42.93" y2="22.95" stroke-width="0.45" opacity="0.55"/><line x1="43.64" y1="25.07" x2="44.45" y2="24.18" stroke-width="0.45" opacity="0.55"/><line x1="44.93" y1="26.36" x2="45.82" y2="25.55" stroke-width="0.45" opacity="0.55"/><line x1="46.08" y1="27.77" x2="47.05" y2="27.07" stroke-width="0.45" opacity="0.55"/><line x1="46.03" y1="29.90" x2="48.11" y2="28.70" stroke-width="1.1" opacity="1"/><line x1="47.90" y1="30.92" x2="48.99" y2="30.43" stroke-width="0.45" opacity="0.55"/><line x1="48.55" y1="32.62" x2="49.69" y2="32.25" stroke-width="0.45" opacity="0.55"/><line x1="49.02" y1="34.38" x2="50.19" y2="34.13" stroke-width="0.45" opacity="0.55"/><line x1="49.30" y1="36.18" x2="50.50" y2="36.06" stroke-width="0.45" opacity="0.55"/><line x1="46.60" y1="38.00" x2="50.60" y2="38.00" stroke-width="1.5" opacity="1"/><line x1="49.30" y1="39.82" x2="50.50" y2="39.94" stroke-width="0.45" opacity="0.55"/><line x1="49.02" y1="41.62" x2="50.19" y2="41.87" stroke-width="0.45" opacity="0.55"/><line x1="48.55" y1="43.38" x2="49.69" y2="43.75" stroke-width="0.45" opacity="0.55"/><line x1="47.90" y1="45.08" x2="48.99" y2="45.57" stroke-width="0.45" opacity="0.55"/><line x1="46.03" y1="46.10" x2="48.11" y2="47.30" stroke-width="1.1" opacity="1"/><line x1="46.08" y1="48.23" x2="47.05" y2="48.93" stroke-width="0.45" opacity="0.55"/><line x1="44.93" y1="49.64" x2="45.82" y2="50.45" stroke-width="0.45" opacity="0.55"/><line x1="43.64" y1="50.93" x2="44.45" y2="51.82" stroke-width="0.45" opacity="0.55"/><line x1="42.23" y1="52.08" x2="42.93" y2="53.05" stroke-width="0.45" opacity="0.55"/><line x1="40.10" y1="52.03" x2="41.30" y2="54.11" stroke-width="1.1" opacity="1"/><line x1="39.08" y1="53.90" x2="39.57" y2="54.99" stroke-width="0.45" opacity="0.55"/><line x1="37.38" y1="54.55" x2="37.75" y2="55.69" stroke-width="0.45" opacity="0.55"/><line x1="35.62" y1="55.02" x2="35.87" y2="56.19" stroke-width="0.45" opacity="0.55"/><line x1="33.82" y1="55.30" x2="33.94" y2="56.50" stroke-width="0.45" opacity="0.55"/><line x1="32.00" y1="52.60" x2="32.00" y2="56.60" stroke-width="1.5" opacity="1"/><line x1="30.18" y1="55.30" x2="30.06" y2="56.50" stroke-width="0.45" opacity="0.55"/><line x1="28.38" y1="55.02" x2="28.13" y2="56.19" stroke-width="0.45" opacity="0.55"/><line x1="26.62" y1="54.55" x2="26.25" y2="55.69" stroke-width="0.45" opacity="0.55"/><line x1="24.92" y1="53.90" x2="24.43" y2="54.99" stroke-width="0.45" opacity="0.55"/><line x1="23.90" y1="52.03" x2="22.70" y2="54.11" stroke-width="1.1" opacity="1"/><line x1="21.77" y1="52.08" x2="21.07" y2="53.05" stroke-width="0.45" opacity="0.55"/><line x1="20.36" y1="50.93" x2="19.55" y2="51.82" stroke-width="0.45" opacity="0.55"/><line x1="19.07" y1="49.64" x2="18.18" y2="50.45" stroke-width="0.45" opacity="0.55"/><line x1="17.92" y1="48.23" x2="16.95" y2="48.93" stroke-width="0.45" opacity="0.55"/><line x1="17.97" y1="46.10" x2="15.89" y2="47.30" stroke-width="1.1" opacity="1"/><line x1="16.10" y1="45.08" x2="15.01" y2="45.57" stroke-width="0.45" opacity="0.55"/><line x1="15.45" y1="43.38" x2="14.31" y2="43.75" stroke-width="0.45" opacity="0.55"/><line x1="14.98" y1="41.62" x2="13.81" y2="41.87" stroke-width="0.45" opacity="0.55"/><line x1="14.70" y1="39.82" x2="13.50" y2="39.94" stroke-width="0.45" opacity="0.55"/><line x1="17.40" y1="38.00" x2="13.40" y2="38.00" stroke-width="1.5" opacity="1"/><line x1="14.70" y1="36.18" x2="13.50" y2="36.06" stroke-width="0.45" opacity="0.55"/><line x1="14.98" y1="34.38" x2="13.81" y2="34.13" stroke-width="0.45" opacity="0.55"/><line x1="15.45" y1="32.62" x2="14.31" y2="32.25" stroke-width="0.45" opacity="0.55"/><line x1="16.10" y1="30.92" x2="15.01" y2="30.43" stroke-width="0.45" opacity="0.55"/><line x1="17.97" y1="29.90" x2="15.89" y2="28.70" stroke-width="1.1" opacity="1"/><line x1="17.92" y1="27.77" x2="16.95" y2="27.07" stroke-width="0.45" opacity="0.55"/><line x1="19.07" y1="26.36" x2="18.18" y2="25.55" stroke-width="0.45" opacity="0.55"/><line x1="20.36" y1="25.07" x2="19.55" y2="24.18" stroke-width="0.45" opacity="0.55"/><line x1="21.77" y1="23.92" x2="21.07" y2="22.95" stroke-width="0.45" opacity="0.55"/><line x1="23.90" y1="23.97" x2="22.70" y2="21.89" stroke-width="1.1" opacity="1"/><line x1="24.92" y1="22.10" x2="24.43" y2="21.01" stroke-width="0.45" opacity="0.55"/><line x1="26.62" y1="21.45" x2="26.25" y2="20.31" stroke-width="0.45" opacity="0.55"/><line x1="28.38" y1="20.98" x2="28.13" y2="19.81" stroke-width="0.45" opacity="0.55"/><line x1="30.18" y1="20.70" x2="30.06" y2="19.50" stroke-width="0.45" opacity="0.55"/><line x1="34.49" y1="39.68" x2="24.54" y2="32.97" stroke-width="2.2"/><line x1="29.40" y1="39.50" x2="44.56" y2="30.75" stroke-width="1.4"/><circle cx="32" cy="38" r="2" fill="#C2A774" stroke="none"/></svg><span><b>Diald</b><small>Training journal</small></span></a></h1>
   <nav class="tabs" aria-label="Views"><a id="tabLog" href="#log">Day</a><a id="tabWeek" href="#week">Week</a><a id="tabRt" href="#routines">Routines</a><a id="tabPrs" href="#prs">PRs</a><a id="tabWatch" href="#watch">Watch</a></nav>
 </header>
 <p class="status" id="status">Connecting to your saved workouts…</p>
@@ -173,7 +173,7 @@ button:disabled{opacity:.45;cursor:default}
 .wday .item{margin:8px 0 0 0;padding-left:12px;border-left:4px solid var(--line)}
 .wday .item.t-lift{border-color:var(--lift)}.wday .item.t-run{border-color:var(--run)}.wday .item.t-hyrox{border-color:var(--hyrox)}
 .wday .item b{display:block}
-.wday .rest{color:var(--mute);margin-top:4px}
+.wday .restday{color:var(--mute);margin-top:4px}
 .copyrow{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
 #copyText{width:100%;min-height:180px;margin-top:10px;font:14px/1.4 ui-monospace,monospace;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card)}
 </style>
@@ -467,6 +467,138 @@ table.prs{width:100%;border-collapse:collapse}
 </div>
 
 
+<style>
+/* ===== Diald theme: dark space gray, muted gold, serif display =====
+   VOICE: quiet luxury, precise, unhurried (apothecary meets grand-touring car)
+   IDEA: the dial of a fine watch: graphite case, gilt indices, hairline rules
+   COLOUR: graphite #131416 ground, ivory text, one muted gold accent; workout types in desaturated jewel tones
+   TYPE: Cormorant Garamond for display and figures, Inter for text, small spaced labels */
+:root,:root[data-theme],:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark;
+  --bg:#131416;--ink:#E8E2D6;--mute:#8F8B83;--line:#2A2C30;--card:#1A1C1F;--card2:#202226;--on:#141517;
+  --gold:#C2A774;--gold2:#D6BF8E;--goldline:rgba(194,167,116,.38);
+  --lift:#C2A774;--run:#B9825E;--hyrox:#D2BC86;--swim:#7E9AA4;--bike:#958DB0;--hiit:#B06A5F;--walk:#8A9C7E;--hike:#A0866B;--row:#7389A0;--yoga:#A98299;--mobility:#93A07A;--sport:#B98E5E;--other:#85817A}
+html{background:#131416}
+body{background:radial-gradient(1100px 520px at 50% -260px,#24262a 0%,rgba(19,20,22,0) 70%),#131416;color:var(--ink);font:15.5px/1.6 Inter,system-ui,sans-serif;letter-spacing:.005em;-webkit-font-smoothing:antialiased}
+h1,h2,h3,.big,.strip .num,.rest .t{font-family:'Cormorant Garamond',Georgia,serif!important;font-stretch:normal!important;font-weight:600!important;letter-spacing:.005em;font-variant-numeric:lining-nums}
+::selection{background:var(--gold);color:var(--on)}
+button{border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font-weight:500;letter-spacing:.02em;transition:border-color .2s,background .2s,color .2s}
+button:hover:not(:disabled){border-color:var(--goldline)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--gold)!important;outline-offset:2px}
+input,select,textarea,.fld input,.fld select,.fld textarea,.row input,.setrow input,.pk-search,.wopts select,.wkrow select,.sumcard textarea,.srbox input,.pk-new input,.pk-new select{background:#16171A!important;border:1px solid var(--line)!important;color:var(--ink)!important;border-radius:10px!important}
+input::placeholder,textarea::placeholder{color:#5f5c57}
+select option{background:#1A1C1F;color:var(--ink)}
+/* small spaced labels */
+.tag,.fld>span,.strip .dow,.tot span,.sethead,.prs th,.rest .lbl,.hrow small,.pk-list h3,.status,.mix span,.rcard small,.meta2,.hint,.gets,.wday .sum,.aimeta,.wsrc .gets{letter-spacing:.06em}
+.tag,.fld>span,.strip .dow,.tot span,.sethead,.prs th,.rest .lbl,.hrow small,.pk-list h3{text-transform:uppercase;font-size:10.5px!important;letter-spacing:.16em!important;color:var(--mute)!important;font-weight:500!important}
+/* header */
+.top{padding:26px 0 10px;align-items:center}
+.brand{display:flex;align-items:center;gap:12px;color:var(--ink);text-decoration:none}
+.brand svg{width:40px;height:40px;flex:none}
+.brand b{font:600 34px/1 'Cormorant Garamond',Georgia,serif;letter-spacing:.03em}
+.brand small{display:block;font:500 10px/1 Inter,sans-serif;letter-spacing:.32em;text-transform:uppercase;color:var(--gold);margin-top:5px}
+.tabs{background:transparent!important;border-radius:0!important;padding:0!important;gap:clamp(12px,3.4vw,24px)!important;border-bottom:1px solid var(--line);width:100%}
+.tabs a{padding:0!important;min-height:44px;border-radius:0!important;color:var(--mute)!important;font-size:13px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap}
+.tabs a[aria-current=page]{background:none!important;color:var(--gold)!important;box-shadow:inset 0 -1px 0 var(--gold)}
+.status{font-size:12.5px;color:var(--mute);margin:10px 0 6px}
+/* week strip */
+.weekbar h2{font-size:26px!important;font-weight:500!important}
+.weekbar .nav button{background:transparent;border-color:var(--line);color:var(--ink)}
+.strip{gap:6px}
+.strip button{background:var(--card)!important;border:1px solid var(--line)!important;border-radius:12px;min-height:78px}
+.strip .num{font-size:27px!important;font-weight:500!important;color:var(--ink)}
+.strip button.today .num{color:var(--gold)!important}
+.strip button[aria-pressed=true]{border-color:var(--gold)!important;background:linear-gradient(180deg,#24221d,#1a1c1f)!important;box-shadow:0 0 0 1px var(--goldline),0 8px 24px rgba(0,0,0,.35)}
+.strip .dots i{width:6px!important;height:6px!important}
+.d-plan{border:1.5px solid var(--gold)!important}
+/* day */
+.dayhead h2{font-size:40px!important;font-weight:500!important}
+.addbig{background:linear-gradient(180deg,#CDB384,#B39765)!important;color:var(--on)!important;border:0!important;border-radius:12px!important;font-weight:600;letter-spacing:.14em;text-transform:uppercase;font-size:13.5px!important;min-height:54px!important;box-shadow:0 10px 30px rgba(194,167,116,.12),inset 0 1px 0 rgba(255,255,255,.25)}
+.addbig:hover{filter:brightness(1.05)}
+.entry{background:var(--card)!important;border:1px solid var(--line);border-radius:14px!important;padding:16px 18px 12px 20px!important}
+.entry::before{width:2px!important;opacity:.9}
+.entry h3{font-size:25px!important;font-weight:600!important}
+.entry .meta{font-weight:500;color:var(--ink);opacity:.9}
+.entry.planned{background:transparent!important;border:1px dashed var(--goldline)!important}
+.note{border-left:1px solid var(--goldline)!important;color:#b6b0a5!important;font-style:italic;font-family:'Cormorant Garamond',Georgia,serif;font-size:17px}
+.acts button{border-color:var(--line);color:var(--mute);font-weight:500}
+.acts button:hover{color:var(--ink)}
+.acts .go,.rtcard .go{background:var(--gold)!important;color:var(--on)!important;border-color:var(--gold)!important;font-weight:600}
+.acts button[data-armed]{background:#8a3b32!important;border-color:#8a3b32!important;color:#fff!important}
+.empty{border:1px dashed var(--line)!important;color:var(--mute);border-radius:14px;font-size:15px}
+.prbadge{background:transparent!important;color:var(--gold)!important;border:1px solid var(--goldline);font-size:10px!important;letter-spacing:.14em;text-transform:uppercase;font-family:Inter,sans-serif;font-weight:600;vertical-align:4px!important}
+.banner{background:var(--card)!important;color:var(--ink)!important;border:1px solid var(--goldline)}
+.banner button{background:var(--gold)!important;color:var(--on)!important}
+.tip{border:1px solid var(--goldline)!important;background:linear-gradient(180deg,#1f1d19,#1a1c1f)}
+.tip a{background:var(--gold)!important;color:var(--on)!important}
+.importbtn,.importbtn.hevy{border:1px solid var(--line)!important;color:var(--gold)!important;background:transparent!important;letter-spacing:.06em}
+.acct summary{color:var(--mute)}
+.hrow span{background:var(--card)!important;border:1px solid var(--line)}
+.hrow b{font-family:'Cormorant Garamond',Georgia,serif;font-size:20px;font-weight:600;font-variant-numeric:lining-nums}
+/* tiles: graphite chips with gilt line icons */
+.tile,.tile.sm,.tt-lift,.tt-run,.tt-hyrox,.tt-swim,.tt-bike,.tt-hiit,.tt-walk,.tt-hike,.tt-row,.tt-yoga,.tt-mobility,.tt-sport,.tt-other{background:linear-gradient(160deg,#25272b,#18191c)!important;border:1px solid var(--goldline);box-shadow:inset 0 1px 0 rgba(255,255,255,.04)!important;color:var(--gold)!important}
+.tile svg{stroke-width:2.1!important}
+.tt-run{color:var(--run)!important}.tt-hyrox{color:var(--hyrox)!important}.tt-swim{color:var(--swim)!important}.tt-bike{color:var(--bike)!important}.tt-hiit{color:var(--hiit)!important}.tt-walk{color:var(--walk)!important}.tt-hike{color:var(--hike)!important}.tt-row{color:var(--row)!important}.tt-yoga{color:var(--yoga)!important}.tt-mobility{color:var(--mobility)!important}.tt-sport{color:var(--sport)!important}.tt-other{color:var(--other)!important}
+/* sheets and dialogs */
+.sheet{background:rgba(6,7,8,.66)!important;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.panel{background:#17181B!important;border-top:1px solid var(--goldline);box-shadow:0 -20px 60px rgba(0,0,0,.5)}
+@media(min-width:700px){.panel{border:1px solid var(--goldline)}}
+.panel h2{font-size:34px!important;font-weight:500!important}
+.save,.addex,.bigbtn,.aigo,.wpick,#pkSave{background:linear-gradient(180deg,#CDB384,#B39765)!important;color:var(--on)!important;border:0!important;font-weight:600!important;letter-spacing:.12em;text-transform:uppercase;font-size:13px!important}
+.ch{background:var(--card)!important;border:1px solid var(--line)!important}
+.ch:hover{border-color:var(--goldline)!important}
+.ch b{font-family:'Cormorant Garamond',Georgia,serif;font-size:20px!important;font-weight:600}
+.exb{background:#16171A!important;border:1px solid var(--line)!important}
+.exb header b{font-family:'Cormorant Garamond',Georgia,serif;font-size:21px!important;font-weight:600}
+.setno{background:transparent;border-color:var(--line)}
+.setrow.wu .setno{background:var(--hyrox)!important;color:var(--on)!important}
+.done.on{background:var(--gold)!important;border-color:var(--gold)!important;color:var(--on)!important}
+.setrow.isdone input{border-color:var(--goldline)!important}
+.addset{border:1px dashed var(--line)!important;color:var(--mute)}
+.picker{background:#131416!important}
+.pk-in h2{font-size:34px!important;font-weight:500!important}
+.pk-item{border-bottom:1px solid var(--line)!important;background:transparent!important}
+.chips button,.daychips button{background:transparent;border-color:var(--line);color:var(--mute);font-weight:500}
+.chips button[aria-pressed=true],.daychips button[aria-pressed=true]{background:var(--gold)!important;color:var(--on)!important;border-color:var(--gold)!important}
+.rcard,.rtcard,.wsrc,.sumcard,.wkrow,.tot,.preview,.mix span{background:var(--card)!important;border:1px solid var(--line)}
+.rcard .use b,.rtcard h3,.wsrc h3,.sumcard h3{font-family:'Cormorant Garamond',Georgia,serif!important;font-weight:600!important}
+.rtcard h3,.wsrc h3,.sumcard h3{font-size:26px!important}
+.rnew{border:1px dashed var(--goldline)!important;color:var(--gold)}
+.plan{color:var(--gold)!important}
+.wkrow.today{outline:1px solid var(--gold)!important}
+.wkrow b{font-family:'Cormorant Garamond',Georgia,serif!important;font-weight:500!important;font-size:24px!important}
+/* numbers */
+.tot{border-radius:14px!important}
+.tot .big{font-size:clamp(28px,6vw,38px)!important;font-weight:500!important;color:var(--ink)}
+.tot.l .big,.tot.r .big{color:var(--gold)!important}
+.seg{background:var(--card)!important;border:1px solid var(--line)}
+.seg button{color:var(--mute);letter-spacing:.12em;text-transform:uppercase;font-size:12px}
+.seg button[aria-pressed=true]{background:#26282c!important;color:var(--gold)!important;box-shadow:inset 0 0 0 1px var(--goldline)}
+.wday{border-top:1px solid var(--line)!important}
+.wday h3{font-size:24px!important;font-weight:600!important}
+.prsec h2,.rtv h2,.wv h2{font-size:34px!important;font-weight:500!important}
+.recent button{background:var(--card)!important;border-left:2px solid var(--gold)!important}
+.prs td{border-bottom:1px solid var(--line)!important}
+.prs td.n{font-family:'Cormorant Garamond',Georgia,serif;font-size:19px;font-weight:600;font-variant-numeric:lining-nums}
+.prs a{color:var(--ink);text-decoration-color:var(--goldline)}
+.aiout{font-family:'Cormorant Garamond',Georgia,serif;font-size:19px;line-height:1.55;color:#ddd6c8}
+/* rest timer */
+.rest{background:rgba(26,28,31,.92)!important;color:var(--ink)!important;border:1px solid var(--goldline);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.rest .t{color:var(--gold)}
+.rest button,.rest select{border-color:var(--line)!important}
+/* sign-in */
+.gate .box{text-align:left}
+.gate .crest{display:flex;flex-direction:column;align-items:center;gap:10px;margin-bottom:26px;text-align:center}
+.gate .crest svg{width:92px;height:92px}
+.gate .crest b{font:500 52px/1 'Cormorant Garamond',Georgia,serif;letter-spacing:.04em}
+.gate .crest small{font:500 10.5px/1 Inter,sans-serif;letter-spacing:.34em;text-transform:uppercase;color:var(--gold)}
+.gate p{text-align:center}
+.gate .link{color:var(--gold)!important}
+.gate .row2 button:not(.save){border-color:var(--goldline);color:var(--gold)}
+.boot{color:var(--mute);letter-spacing:.2em;text-transform:uppercase;font-size:11px}
+.pace{color:var(--gold)!important}
+.imports a.importbtn{display:flex!important;align-items:center;justify-content:center;text-align:center;min-height:48px;padding:8px 14px;border-radius:10px;font-size:12px!important;font-weight:500!important;letter-spacing:.14em!important;text-transform:uppercase;text-decoration:none}
+a{color:var(--gold)}
+</style>
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,signOut} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
@@ -1435,8 +1567,8 @@ function renderWeek(){
   $('#wkDaysPane').hidden=wtab!=='days';$('#wkSumPane').hidden=wtab!=='summary';$('.copyrow').hidden=wtab!=='days';
   if(wtab==='summary')renderSummary();
   $('#weekDays').innerHTML=wk.map(({d,list})=>'<section class="wday"><header><h3>'+esc(nice(d))+'</h3><span class="sum">'+esc(daySummary(list))+'</span></header>'+
-    (list.length?list.map(e=>{const s=describe(e);return '<div class="item t-'+e.type+'"><b>'+esc(TYPES[e.type]+': '+s.head)+(PR.ids.has(e.id)?'<span class="prbadge">New PR</span>':'')+'</b>'+
-      (s.lines.length?'<div>'+esc(s.lines.join('; '))+'</div>':'')+(s.meta?'<div>'+esc(s.meta)+'</div>':'')+(e.notes?'<p class="note">'+esc(e.notes)+'</p>':'')+'</div>'}).join(''):'<div class="rest">'+(routinesFor(ymd(d)).length?'Planned: '+esc(routinesFor(ymd(d)).map(r=>r.name).join(', '))+(ymd(d)<ymd(new Date())?' (not logged)':''):'No training logged.')+'</div>')+(list.length&&!list.some(e=>e.type==='lift')&&routinesFor(ymd(d)).length?'<div class="rest">Planned lift not logged: '+esc(routinesFor(ymd(d)).map(r=>r.name).join(', '))+'</div>':'')+'</section>').join('');
+    (list.length?list.map(e=>{const s=describe(e);return '<div class="item t-'+e.type+'"><b>'+esc(s.head===TYPES[e.type]?s.head:TYPES[e.type]+' \u00b7 '+s.head)+(PR.ids.has(e.id)?'<span class="prbadge">New PR</span>':'')+'</b>'+
+      (s.lines.length?'<div>'+esc(s.lines.join('; '))+'</div>':'')+(s.meta?'<div>'+esc(s.meta)+'</div>':'')+(e.notes?'<p class="note">'+esc(e.notes)+'</p>':'')+'</div>'}).join(''):'<div class="restday">'+(routinesFor(ymd(d)).length?'Planned: '+esc(routinesFor(ymd(d)).map(r=>r.name).join(', '))+(ymd(d)<ymd(new Date())?' (not logged)':''):'No training logged.')+'</div>')+(list.length&&!list.some(e=>e.type==='lift')&&routinesFor(ymd(d)).length?'<div class="restday">Planned lift not logged: '+esc(routinesFor(ymd(d)).map(r=>r.name).join(', '))+'</div>':'')+'</section>').join('');
   $('#copyText').hidden=true;
 }
 function weekText(){
