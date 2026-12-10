@@ -20,7 +20,7 @@
    PICTURE: the live week strip and the day's workout cards are the picture
    COLOUR and TYPE: white ground, ink; lift cobalt, run orange, Hyrox yellow; Archivo condensed heavy + Inter
    LAYOUT: one centred column up to 760px; header, tabs, week strip, day list; sheet for forms */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1216);--ink:light-dark(#111418,#eef1f5);--mute:light-dark(#5b6370,#9aa3ae);--line:light-dark(#e2e5ea,#272d36);--card:light-dark(#f4f5f7,#171b21);--lift:light-dark(#1f4bff,#7390ff);--run:light-dark(#e8501a,#ff7a45);--hyrox:light-dark(#e0b300,#ffd84d);--on:light-dark(#ffffff,#0f1216)}
+:root{color-scheme:light dark;--swim:light-dark(#0891b2,#38bdf8);--bike:light-dark(#7c3aed,#a78bfa);--hiit:light-dark(#e11d48,#fb7185);--walk:light-dark(#0f766e,#2dd4bf);--hike:light-dark(#92400e,#d6a35c);--row:light-dark(#1e40af,#60a5fa);--yoga:light-dark(#c026d3,#e879f9);--mobility:light-dark(#4d7c0f,#a3e635);--sport:light-dark(#ea580c,#fdba74);--other:light-dark(#475569,#94a3b8);--bg:light-dark(#ffffff,#0f1216);--ink:light-dark(#111418,#eef1f5);--mute:light-dark(#5b6370,#9aa3ae);--line:light-dark(#e2e5ea,#272d36);--card:light-dark(#f4f5f7,#171b21);--lift:light-dark(#1f4bff,#7390ff);--run:light-dark(#e8501a,#ff7a45);--hyrox:light-dark(#e0b300,#ffd84d);--on:light-dark(#ffffff,#0f1216)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -129,11 +129,7 @@ button:disabled{opacity:.45;cursor:default}
 <main id="logView">
   <div id="banner"></div>
   <div class="dayhead"><h2 id="dayTitle">Today</h2><span id="daySub" class="status"></span></div>
-  <div class="adds">
-    <button class="a-lift" data-add="lift">+ Lift</button>
-    <button class="a-run" data-add="run">+ Run</button>
-    <button class="a-hyrox" data-add="hyrox">+ Hyrox</button>
-  </div>
+  <button class="addbig" id="addWorkout" data-addmain>+ Add workout</button>
   <div id="rtTip"></div>
   <div id="dayList"></div>
   <div class="imports">
@@ -236,7 +232,7 @@ table.prs{width:100%;border-collapse:collapse}
 <main id="prView" hidden>
   <section class="prsec"><h2>New in the last 30 days</h2><div class="recent" id="prRecent"></div></section>
   <section class="prsec"><h2>Lifts</h2><p class="hint">Heaviest working set per exercise, plus an estimated 1-rep max from your best set of 12 reps or fewer.</p><div id="prLifts"></div></section>
-  <section class="prsec"><h2>Runs</h2><p class="hint">Runs between the full distance and 10% longer count, with the time scaled to the exact distance using that run's average pace.</p><div id="prRuns"></div></section>
+  <section class="prsec"><h2>Cardio</h2><p class="hint">For distance records, runs between the full distance and 10% longer count, with the time scaled to the exact distance using that run's average pace.</p><div id="prRuns"></div></section>
   <section class="prsec"><h2>Hyrox</h2><div id="prHyrox"></div></section>
 </main>
 </div>
@@ -332,9 +328,33 @@ table.prs{width:100%;border-collapse:collapse}
 .acts .go{background:var(--lift);color:var(--on);border-color:var(--lift)}
 .d-plan{box-sizing:border-box;border:2px solid var(--lift);background:transparent}
 .rest select option{color:#111418}
+.t-swim::before{background:var(--swim)}.d-swim{background:var(--swim)}.wday .item.t-swim{border-color:var(--swim)}.tt-swim{background:var(--swim)}
+.t-bike::before{background:var(--bike)}.d-bike{background:var(--bike)}.wday .item.t-bike{border-color:var(--bike)}.tt-bike{background:var(--bike)}
+.t-hiit::before{background:var(--hiit)}.d-hiit{background:var(--hiit)}.wday .item.t-hiit{border-color:var(--hiit)}.tt-hiit{background:var(--hiit)}
+.t-walk::before{background:var(--walk)}.d-walk{background:var(--walk)}.wday .item.t-walk{border-color:var(--walk)}.tt-walk{background:var(--walk)}
+.t-hike::before{background:var(--hike)}.d-hike{background:var(--hike)}.wday .item.t-hike{border-color:var(--hike)}.tt-hike{background:var(--hike)}
+.t-row::before{background:var(--row)}.d-row{background:var(--row)}.wday .item.t-row{border-color:var(--row)}.tt-row{background:var(--row)}
+.t-yoga::before{background:var(--yoga)}.d-yoga{background:var(--yoga)}.wday .item.t-yoga{border-color:var(--yoga)}.tt-yoga{background:var(--yoga)}
+.t-mobility::before{background:var(--mobility)}.d-mobility{background:var(--mobility)}.wday .item.t-mobility{border-color:var(--mobility)}.tt-mobility{background:var(--mobility)}
+.t-sport::before{background:var(--sport)}.d-sport{background:var(--sport)}.wday .item.t-sport{border-color:var(--sport)}.tt-sport{background:var(--sport)}
+.t-other::before{background:var(--other)}.d-other{background:var(--other)}.wday .item.t-other{border-color:var(--other)}.tt-other{background:var(--other)}
+.tt-lift{background:linear-gradient(150deg,var(--lift),light-dark(#0b2a9e,#2f4fd0))}.tt-run{background:var(--run)}.tt-hyrox{background:var(--hyrox);color:#111418}
+.addbig{width:100%;min-height:56px;font-size:18px;background:var(--ink);color:var(--on);border:0;margin-bottom:16px;border-radius:14px}
+.chgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:4px}
+@media(min-width:560px){.chgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.ch{display:flex;align-items:center;gap:10px;text-align:left;min-height:68px;padding:10px;border-radius:14px;font-weight:600}
+.ch b{display:block;font-size:16px}.ch small{display:block;color:var(--mute);font-weight:400;font-size:12px;line-height:1.3}
+.totals{grid-template-columns:repeat(auto-fit,minmax(104px,1fr))!important}
+
 .resting .pk-list,.resting .panel{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 .resting .wrap{padding-bottom:calc(140px + env(safe-area-inset-bottom))}
 </style>
+<div class="sheet" id="chooser" hidden>
+  <div class="panel" role="dialog" aria-labelledby="chTitle">
+    <header><h2 id="chTitle">Add a workout</h2><button type="button" id="chClose">Close</button></header>
+    <div class="chgrid" id="chGrid"></div>
+  </div>
+</div>
 <div class="picker" id="picker" hidden role="dialog" aria-labelledby="pkTitle">
   <div class="pk-top"><div class="pk-in">
     <header><h2 id="pkTitle">Choose exercise</h2><button type="button" id="pkClose">Done</button></header>
@@ -370,7 +390,7 @@ table.prs{width:100%;border-collapse:collapse}
     <ol class="steps">
       <li>On a computer, go to <a href="https://connect.garmin.com/modern/activities" target="_blank" rel="noopener">connect.garmin.com</a> and open <b>Activities → All Activities</b>.</li>
       <li>Scroll down so the activities you want are loaded, then click <b>Export CSV</b> (top right).</li>
-      <li>Choose that file below. Runs become run entries. Strength sessions add their heart rate and time to your lift entry for that day. Anything already imported is skipped.</li>
+      <li>Choose that file below. Runs, rides, swims, walks, hikes, rows, HIIT and yoga each come in as their own workout. Strength sessions add their heart rate and time to your lift entry for that day. Anything already imported is skipped.</li>
     </ol>
     <label class="fld"><span>Distance units in your Garmin account</span><select id="iUnits"><option value="mi">Miles</option><option value="km">Kilometers</option></select></label>
     <label class="fld"><span>Garmin CSV file</span><input type="file" id="iFile" class="fileps" accept=".csv,text/csv"></label>
@@ -672,6 +692,72 @@ $('#rtWeek').addEventListener('change',ev=>{
   render();status(id?state.routines.get(id).name+' is now planned for every '+LONGDOW[d]+'.':LONGDOW[d]+' is now a rest day.');
 });
 $('#rtView').addEventListener('click',ev=>{const b=ev.target.closest('[data-newroutine]');if(b)openRoutine(null)});
+/* ---------- all workout types ---------- */
+const XT={
+  swim:{label:'Swim',desc:'Pool or open water',kinds:['Pool','Open water','Drills','Intervals'],dist:'yd',ph:'1500'},
+  bike:{label:'Bike',desc:'Rides and spin classes',kinds:['Road','Indoor / spin','Mountain','Gravel','Commute'],dist:'mi',ph:'15',elev:true},
+  hiit:{label:'HIIT',desc:'Circuits, EMOM, AMRAP',kinds:['Circuit','Tabata','EMOM','AMRAP','Bootcamp','Class'],rounds:true},
+  walk:{label:'Walk',desc:'Walks, rucks, incline',kinds:['Walk','Ruck','Incline treadmill'],dist:'mi',ph:'2'},
+  hike:{label:'Hike',desc:'Trails and elevation',dist:'mi',ph:'5',elev:true},
+  row:{label:'Row',desc:'Erg or on the water',kinds:['Erg','On the water'],dist:'m',ph:'5000'},
+  yoga:{label:'Yoga',desc:'Flows and classes',kinds:['Flow','Power','Yin','Hot','Pilates']},
+  mobility:{label:'Mobility',desc:'Stretching and recovery',kinds:['Stretching','Foam rolling','Mobility drills','Recovery']},
+  sport:{label:'Sport',desc:'Basketball, soccer, tennis…',sport:true},
+  other:{label:'Other',desc:'Anything else',sport:true}
+};
+Object.keys(XT).forEach(k=>TYPES[k]=XT[k].label);
+const TYPE_ORDER=['lift','run','hyrox','swim','bike','hiit','walk','hike','row','yoga','mobility','sport','other'];
+const TYPE_DESC={lift:'Sets, reps and routines',run:'Distance, time and pace',hyrox:'Sims and station splits'};
+const TICON={lift:ICONS.dumbbell,run:H(28,8)+P('M27 12L22 24M22 24L28 30L26 41M22 24L14 31L8 30M25 15L32 20L37 17M24 16L16 18L12 24'),hyrox:ICONS.sled,
+  swim:H(13,21)+P('M17 23L34 21L40 13M24 22L18 29M4 35Q10 31 16 35T28 35T40 35M4 42Q10 38 16 42T28 42T40 42'),
+  bike:C(12,32,8)+C(36,32,8)+P('M12 32L20 19L26 32ZM20 19H31L36 32M31 19L29 14H34M17 15H23'),
+  hiit:P('M27 4L13 27H23L20 44L36 19H25Z'),walk:H(24,7)+P('M24 11L22 25M22 25L27 33L28 42M22 25L17 34L13 41M23 14L29 22M23 14L17 21'),
+  hike:P('M3 40L17 17L25 28L31 20L45 40ZM13 23L17 17L21 23M31 20V10L37 12L31 14'),row:ICONS.rower,
+  yoga:H(24,9)+P('M24 13V27M24 17L15 24L12 30M24 17L33 24L36 30M9 35Q24 26 39 35'),
+  mobility:H(18,8)+P('M18 12L23 26M19 14L33 5M23 26L16 40M23 26L31 40'),
+  sport:C(24,24,15)+P('M9 24H39M24 9Q33 24 24 39M24 9Q15 24 24 39'),other:P('M24 6L28 20L42 24L28 28L24 42L20 28L6 24L20 20Z')};
+const ttile=t=>'<span class="tile tt-'+t+'" aria-hidden="true"><svg viewBox="0 0 48 48">'+(TICON[t]||TICON.other)+'</svg></span>';
+function paceFor(t,dist,sec,unit){
+  dist=num(dist);if(!dist||!sec)return '';
+  if(t==='bike')return (dist/(sec/3600)).toFixed(1)+' mph';
+  if(t==='swim')return fmt(sec/(dist/100))+' /100'+(unit||'yd');
+  if(t==='row')return fmt(sec/(dist/500))+' /500m';
+  return paceOf(dist,sec);
+}
+function xtDescribe(e){
+  const c=XT[e.type],d=e.data||{},unit=e.type==='swim'?(d.unit||'yd'):c.dist;
+  const parts=[d.dist?(+d.dist).toLocaleString(undefined,{maximumFractionDigits:2})+' '+unit:'',fmt(d.time),paceFor(e.type,d.dist,d.time,unit),d.elev?Math.round(d.elev).toLocaleString()+' ft up':'',d.rounds?d.rounds+' rounds':'',d.hr?d.hr+' bpm avg':'',d.rpe?'RPE '+d.rpe:'',e.source==='garmin'?'from Garmin':''].filter(Boolean);
+  const noun={bike:'ride',swim:'swim',row:'row',yoga:'yoga'}[e.type];
+  const head=e.title||(c.sport?(d.kind||c.label):d.kind&&c.kinds&&d.kind!==c.kinds[0]?(noun?d.kind+' '+noun:d.kind):c.label);
+  return {head,lines:[],meta:parts.join(' · ')};
+}
+const activeSec=e=>{const d=e.data||{};if(e.type==='hyrox')return num(d.total);if(e.type==='lift')return num((d.garmin&&d.garmin.time)||d.dur);return num(d.time)};
+function xtFormBody(t,d){
+  const c=XT[t];let b='';
+  if(c.kinds)b+='<label class="fld"><span>Type</span><select name="kind">'+opt(c.kinds,d.kind||c.kinds[0])+'</select></label>';
+  if(c.sport)b+='<label class="fld"><span>'+(t==='sport'?'Sport':'Activity')+'</span><input name="kind" value="'+esc(d.kind||'')+'" placeholder="'+(t==='sport'?'Basketball':'Climbing')+'"></label>';
+  const unit=t==='swim'?(d.unit||'yd'):c.dist;
+  b+='<div class="two">'+(c.dist?'<label class="fld"><span>Distance ('+(unit==='mi'?'miles':unit==='yd'?'yards':'meters')+')</span><input name="dist" inputmode="decimal" value="'+esc(d.dist||'')+'" placeholder="'+c.ph+'"></label>':'')+
+    '<label class="fld"><span>Time (mm:ss or h:mm:ss)</span><input name="time" value="'+esc(fmt(d.time))+'" placeholder="'+(t==='hiit'?'30:00':'45:00')+'"></label></div>';
+  if(c.elev||c.rounds)b+='<div class="two">'+(c.elev?'<label class="fld"><span>Elevation gain (ft)</span><input name="elev" inputmode="numeric" value="'+esc(d.elev||'')+'" placeholder="600"></label>':'')+(c.rounds?'<label class="fld"><span>Rounds</span><input name="rounds" inputmode="numeric" value="'+esc(d.rounds||'')+'" placeholder="5"></label>':'')+'</div>';
+  b+='<div class="two"><label class="fld"><span>Avg heart rate (optional)</span><input name="hr" inputmode="numeric" value="'+esc(d.hr||'')+'" placeholder="bpm"></label><label class="fld"><span>Effort, RPE (optional)</span><select name="rpe"><option value="">—</option>'+[1,2,3,4,5,6,7,8,9,10].map(n=>'<option'+(String(d.rpe)===String(n)?' selected':'')+'>'+n+'</option>').join('')+'</select></label></div>';
+  if(c.dist)b+='<p>'+(t==='bike'?'Speed':'Pace')+': <span class="pace" id="pace">—</span></p>';
+  if(t==='swim')b+='<input type="hidden" name="unit" value="'+esc(unit)+'">';
+  return b;
+}
+function xtGather(f,t){
+  const v=n=>f.elements[n]?String(f.elements[n].value).trim():'';
+  const d={kind:v('kind'),time:toSec(v('time'))};
+  if(XT[t].dist)d.dist=v('dist').replace(/,/g,'');
+  if(XT[t].elev)d.elev=v('elev');if(XT[t].rounds)d.rounds=v('rounds');
+  d.hr=v('hr');d.rpe=v('rpe');if(t==='swim')d.unit=v('unit')||'yd';
+  return d;
+}
+$('#chGrid').innerHTML=TYPE_ORDER.map(t=>'<button type="button" class="ch" data-add="'+t+'">'+ttile(t)+'<span><b>'+esc(TYPES[t])+'</b><small>'+esc(TYPE_DESC[t]||XT[t].desc)+'</small></span></button>').join('');
+$('#addWorkout').addEventListener('click',()=>{$('#chooser').hidden=false;const f=$('#chGrid button');if(f)f.focus()});
+$('#chClose').addEventListener('click',()=>{$('#chooser').hidden=true});
+$('#chooser').addEventListener('click',ev=>{if(ev.target.id==='chooser')$('#chooser').hidden=true});
+
 /* ---------- exercise picker ---------- */
 let pickGroup='All';
 function openPicker(){$('#picker').hidden=false;$('#pkSearch').value='';$('#pkNew').hidden=true;renderPicker();setTimeout(()=>$('#pkSearch').focus(),50)}
@@ -745,6 +831,7 @@ function describe(e){
     const parts=[d.dist?(+d.dist).toFixed(2)+' mi':'',fmt(d.time),paceOf(+d.dist,d.time),d.hr?d.hr+' bpm avg':'',e.source==='garmin'?'from Garmin':''].filter(Boolean);
     return {head:e.title||(d.kind||'Easy')+' run',lines:[],meta:parts.join(' · ')};
   }
+  if(XT[e.type])return xtDescribe(e);
   const st=(d.st||[]).filter(s=>s.t).map(s=>s.n+' — '+fmt(s.t));
   const meta=[d.total?'Total '+fmt(d.total):'',d.run?'Running '+fmt(d.run):''].filter(Boolean).join(' · ');
   return {head:e.title||d.kind||'Hyrox session',lines:st,meta};
@@ -756,7 +843,8 @@ function daySummary(list){
   const mi=list.filter(e=>e.type==='run').reduce((a,e)=>a+num(e.data.dist),0);
   const vol=list.filter(e=>e.type==='lift').reduce((a,e)=>a+volume(e),0);
   const hy=list.filter(e=>e.type==='hyrox').reduce((a,e)=>a+num(e.data.total),0);
-  return [kinds,mi?mi.toFixed(1)+' mi':'',vol?Math.round(vol).toLocaleString()+' lb lifted':'',hy?fmt(hy)+' Hyrox':''].filter(Boolean).join(' · ');
+  const other=list.filter(e=>XT[e.type]).reduce((a,e)=>a+num(e.data.time),0);
+  return [kinds,mi?mi.toFixed(1)+' mi':'',vol?Math.round(vol).toLocaleString()+' lb lifted':'',hy?fmt(hy)+' Hyrox':'',other?Math.round(other/60)+' min cardio':''].filter(Boolean).join(' · ');
 }
 
 /* ---------- rendering ---------- */
@@ -787,6 +875,11 @@ function computePRs(){
       if(dist>=1)rec(runs,'pace',{v:t/dist,id:e.id,date:e.date,text:fmt(t/dist)+'/mi'},(a,b)=>a.v<b.v,'Fastest pace (1 mi+)');
       RUN_DIST.forEach(([n,m])=>{if(dist>=m*0.99&&dist<=m*1.1){const v=dist<=m?t:t*m/dist;rec(runs,n,{v,id:e.id,date:e.date,est:dist>m*1.005,text:fmt(v)},(a,b)=>a.v<b.v,n)}});
     }
+    if(e.type==='bike'&&num(d.dist)){const dist=num(d.dist),t=num(d.time);
+      rec(runs,'ride',{v:dist,id:e.id,date:e.date,text:dist.toFixed(1)+' mi'},(a,b)=>a.v>b.v,'Longest ride');
+      if(dist>=10&&t)rec(runs,'rspeed',{v:dist/(t/3600),id:e.id,date:e.date,text:(dist/(t/3600)).toFixed(1)+' mph'},(a,b)=>a.v>b.v,'Fastest ride (10 mi+)');}
+    if(e.type==='swim'&&num(d.dist))rec(runs,'swim',{v:num(d.dist),id:e.id,date:e.date,text:num(d.dist).toLocaleString()+' '+(d.unit||'yd')},(a,b)=>a.v>b.v,'Longest swim');
+    if(e.type==='hike'&&num(d.elev))rec(runs,'climb',{v:num(d.elev),id:e.id,date:e.date,text:Math.round(num(d.elev)).toLocaleString()+' ft'},(a,b)=>a.v>b.v,'Biggest hike climb');
     if(e.type==='hyrox'){
       if(d.total&&/simulation/i.test(d.kind||''))rec(hyrox,d.kind,{v:d.total,id:e.id,date:e.date,text:fmt(d.total)},(a,b)=>a.v<b.v,'Hyrox '+d.kind.toLowerCase());
       if(d.run&&/full/i.test(d.kind||''))rec(hyrox,'Running total',{v:d.run,id:e.id,date:e.date,text:fmt(d.run)},(a,b)=>a.v<b.v,'Hyrox running (full sim)');
@@ -802,7 +895,7 @@ function renderPRs(){
   $('#prRecent').innerHTML=recent.length?recent.map(v=>'<button data-goday="'+esc(v.date)+'"><span><b>'+esc(v.label)+'</b><br>'+esc(v.text)+'</span><span>'+esc(nice(parseYmd(v.date)))+'</span></button>').join(''):'<div class="empty">No new PRs in the last 30 days yet. They’ll show up here the moment you beat a record.</div>';
   const L=Object.values(PR.lifts).sort((a,b)=>a.name.localeCompare(b.name));
   $('#prLifts').innerHTML=L.length?'<table class="prs stack"><thead><tr><th>Exercise</th><th class="n">Heaviest</th><th class="n">Est. 1-rep max</th></tr></thead><tbody>'+L.map(l=>'<tr><td>'+esc(l.name)+'</td><td class="n">'+(l.best?goDay(l.best,l.best.text)+'<small>'+esc(nice(parseYmd(l.best.date)))+'</small>':'—')+'</td><td class="n">'+(l.e1?goDay(l.e1,Math.round(l.e1.v)+' lb')+'<small>from '+esc(l.e1.w+' × '+l.e1.reps)+'</small>':'—')+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">Log a lift with a weight to start tracking PRs.</div>';
-  const R=PR.runs,rows=RUN_DIST.map(([n])=>[n,R[n]]).concat([['Fastest pace (1 mi+)',R.pace],['Longest run',R.long]]).filter(r=>r[1]);
+  const R=PR.runs,rows=RUN_DIST.map(([n])=>[n,R[n]]).concat([['Fastest pace (1 mi+)',R.pace],['Longest run',R.long],['Longest ride',R.ride],['Fastest ride (10 mi+)',R.rspeed],['Longest swim',R.swim],['Biggest hike climb',R.climb]]).filter(r=>r[1]);
   $('#prRuns').innerHTML=rows.length?'<table class="prs stack"><thead><tr><th>Record</th><th class="n">Best</th><th class="n">Date</th></tr></thead><tbody>'+rows.map(([n,r])=>'<tr><td>'+esc(n)+'</td><td class="n">'+goDay(r,r.text)+(r.est?'<small>scaled from a longer run</small>':'')+'</td><td class="n">'+esc(nice(parseYmd(r.date)))+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">Log or import a run with distance and time to start tracking PRs.</div>';
   const H=PR.hyrox,hk=['Full simulation','Half simulation','Running total'].concat(STATIONS).filter(k=>H[k]);
   $('#prHyrox').innerHTML=hk.length?'<table class="prs stack"><thead><tr><th>Event</th><th class="n">Best</th><th class="n">Date</th></tr></thead><tbody>'+hk.map(k=>'<tr><td>'+esc(k==='Running total'?'Running (full sim)':k)+'</td><td class="n">'+goDay(H[k],H[k].text)+'</td><td class="n">'+esc(nice(parseYmd(H[k].date)))+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">Log a Hyrox session with a total time or station splits to start tracking PRs.</div>';
@@ -812,7 +905,7 @@ function render(){
   const h=location.hash,view=h==='#week'?'week':h==='#prs'?'prs':h==='#routines'?'routines':'log';
   [['tabLog','log'],['tabWeek','week'],['tabRt','routines'],['tabPrs','prs']].forEach(([id,v])=>$('#'+id).setAttribute('aria-current',view===v?'page':'false'));
   $('#logView').hidden=view!=='log';$('#weekView').hidden=view!=='week';$('#prView').hidden=view!=='prs';$('#rtView').hidden=view!=='routines';$('#weekSec').hidden=view==='prs'||view==='routines';
-  document.querySelectorAll('[data-add]').forEach(b=>b.disabled=state.mode==='connecting');
+  document.querySelectorAll('[data-add],#addWorkout').forEach(b=>b.disabled=state.mode==='connecting');
   computePRs();
   if(view==='prs'){renderPRs();return}
   if(view==='routines'){renderRoutines();return}
@@ -851,7 +944,7 @@ function renderDay(){
   $('#dayTitle').textContent=isToday?'Today':LONGDOW[d.getDay()];
   $('#daySub').textContent=nice(d)+(list.length?' · '+daySummary(list):'');
   $('#dayList').innerHTML=state.mode==='connecting'?'<div class="empty">Loading your workouts…</div>':
-    plannedCards(state.day)+(list.length?list.map(card).join(''):routinesFor(state.day).length&&!liftLogged(state.day)?'':'<div class="empty">Nothing logged for this day yet. Add a lift, run or Hyrox session above.</div>');
+    plannedCards(state.day)+(list.length?list.map(card).join(''):routinesFor(state.day).length&&!liftLogged(state.day)?'':'<div class="empty">Nothing logged for this day yet. Tap Add workout above.</div>');
   const now=new Date(),wd=now.getDay();let b='';
   if(wd===0)b='<div class="banner"><span>It’s Sunday. Your week summary is ready.</span><button data-goweek="'+ymd(now)+'">See the week</button></div>';
   else if(wd===1)b='<div class="banner"><span>New week. Look back at last week’s training.</span><button data-goweek="'+ymd(addDays(now,-1))+'">Last week</button></div>';
@@ -866,7 +959,8 @@ function renderWeek(){
   const mi=all.filter(e=>e.type==='run').reduce((a,e)=>a+num(e.data.dist),0);
   const vol=all.filter(e=>e.type==='lift').reduce((a,e)=>a+volume(e),0);
   const hy=all.filter(e=>e.type==='hyrox');
-  const tiles=[['',all.length,'sessions'],['r',mi.toFixed(1),'run miles'],['l',vol>=10000?Math.round(vol/1000)+'k':Math.round(vol).toLocaleString(),'lb lifted'],['',hy.length,'Hyrox sessions']];
+  const act=all.reduce((a,e)=>a+activeSec(e),0);
+  const tiles=[['',all.length,'sessions'],['',act>=3600?(act/3600).toFixed(1)+'h':Math.round(act/60)+'m','active time'],['r',mi.toFixed(1),'run miles'],['l',vol>=10000?Math.round(vol/1000)+'k':Math.round(vol).toLocaleString(),'lb lifted'],['',hy.length,'Hyrox sessions']];
   const wkIds=new Set(all.map(e=>e.id)),wkPRs=PR.events.filter(v=>wkIds.has(v.id));
   tiles.push(['',wkPRs.length,'new PRs']);
   $('#totals').innerHTML=tiles.map(t=>'<div class="tot '+t[0]+'"><div class="big">'+esc(t[1])+'</div><span>'+t[2]+'</span></div>').join('');
@@ -892,12 +986,15 @@ function openForm(type,entry){
   const e=entry||{type,date:state.day,title:'',notes:'',data:{}};const d=e.data||{};
   state.editing=entry?entry.id:null;state.ftype=e.type;formCtx={date:e.date,skip:entry?entry.id:null};
   $('#fTitle').textContent=(entry?'Edit ':'Log ')+TYPES[e.type].toLowerCase();
-  let body='<div class="two"><label class="fld"><span>Date</span><input type="date" name="date" value="'+esc(e.date)+'" required></label><label class="fld"><span>Title (optional)</span><input name="title" value="'+esc(e.title)+'" placeholder="'+(e.type==='lift'?'Upper body':e.type==='run'?'Morning run':'Hyrox sim')+'"></label></div>';
+  if(e.type==='hiit'&&!entry)$('#fTitle').textContent='Log HIIT';
+  let body='<div class="two"><label class="fld"><span>Date</span><input type="date" name="date" value="'+esc(e.date)+'" required></label><label class="fld"><span>Title (optional)</span><input name="title" value="'+esc(e.title)+'" placeholder="'+(e.type==='lift'?'Upper body':e.type==='run'?'Morning run':e.type==='hyrox'?'Hyrox sim':'Optional')+'"></label></div>';
   if(e.type==='lift'){
     if(!entry)body+=routineStrip();
     body+='<div class="fld"><span>Exercises</span><p class="hint">Tap a set number to mark it as a warm-up. Tick \u2713 when a set is done to start your rest timer.</p><div id="exBlocks">'+(d.ex||[]).map(x=>exBlock(x)).join('')+'</div><button type="button" class="addex" id="addEx">+ Add exercise</button><button type="button" class="addset" data-saveroutine style="margin-top:10px">Save these exercises as a routine</button><div id="srBox"></div></div>';
   }else if(e.type==='run'){
     body+='<label class="fld"><span>Run type</span><select name="kind">'+opt(RUNK,d.kind||'Easy')+'</select></label><div class="two"><label class="fld"><span>Distance (miles)</span><input name="dist" inputmode="decimal" value="'+esc(d.dist||'')+'" placeholder="3.1"></label><label class="fld"><span>Time (mm:ss or h:mm:ss)</span><input name="time" value="'+esc(fmt(d.time))+'" placeholder="27:30"></label></div><p>Pace: <span class="pace" id="pace">—</span></p>';
+  }else if(XT[e.type]){
+    body+=xtFormBody(e.type,d);
   }else{
     const st=d.st||[];
     body+='<label class="fld"><span>Session type</span><select name="kind">'+opt(HYK,d.kind||'Full simulation')+'</select></label><div class="two"><label class="fld"><span>Total time</span><input name="total" value="'+esc(fmt(d.total))+'" placeholder="1:28:40"></label><label class="fld"><span>Running time</span><input name="run" value="'+esc(fmt(d.run))+'" placeholder="42:10"></label></div>'+
@@ -910,13 +1007,15 @@ function openForm(type,entry){
   if(e.type==='lift'&&!entry){const p=routinesFor(e.date);if(p.length&&!liftLogged(e.date)){useRoutine(p[0].id);return}}
   const first=$('#fBody input[name=exn], #fBody select, #fBody input[name=title]');if(first)first.focus();
 }
-function updatePace(){const p=$('#pace');if(!p)return;const f=$('#form');p.textContent=paceOf(num(f.dist.value),toSec(f.time.value))||'—'}
+function updatePace(){const p=$('#pace');if(!p)return;const f=$('#form');p.textContent=paceFor(state.ftype,f.dist.value,toSec(f.time.value),f.elements.unit?f.elements.unit.value:'')||'—'}
 function closeForm(){$('#sheet').hidden=true;$('#fBody').innerHTML='';state.editing=null}
 $('#form').addEventListener('submit',ev=>{
   ev.preventDefault();const f=ev.target,t=state.ftype;let data={};
   if(t==='routine'){saveRoutineForm(f);return}
   if(t==='lift'){
     data.ex=gatherLift(f);
+  }else if(XT[t]){
+    data=xtGather(f,t);
   }else if(t==='run'){
     data={kind:f.kind.value,dist:f.dist.value.trim(),time:toSec(f.time.value)};
   }else{
@@ -937,7 +1036,7 @@ document.addEventListener('click',ev=>{
   if(g){ev.preventDefault();state.day=g.dataset.goday;if(location.hash==='#log')render();else location.hash='#log';window.scrollTo(0,0);return}
   const b=ev.target.closest('button');if(!b)return;
   if(b.dataset.day){state.day=b.dataset.day;render();return}
-  if(b.dataset.add){openForm(b.dataset.add);return}
+  if(b.dataset.add){$('#chooser').hidden=true;openForm(b.dataset.add);return}
   if(b.dataset.edit){const e=state.entries.get(b.dataset.edit);if(e)openForm(e.type,e);return}
   if(b.dataset.startroutine){if(location.hash==='#routines'){state.day=ymd(new Date());location.hash='#log'}openForm('lift');useRoutine(b.dataset.startroutine);return}
   if(b.dataset.skipplan){const r=state.routines.get(b.dataset.skipplan);if(r)openRoutine(r);return}
@@ -987,21 +1086,31 @@ function readGarmin(text,units){
   const rows=parseCSV(text);if(rows.length<2)return {runs:[],skipped:0,error:'That file looks empty.'};
   const head=rows[0].map(h=>h.trim().toLowerCase());
   const col=name=>head.indexOf(name);
-  const iType=col('activity type'),iDate=col('date'),iTitle=col('title'),iDist=col('distance'),iTime=col('time')>=0?col('time'):col('elapsed time'),iHr=col('avg hr'),iMax=col('max hr'),iCal=col('calories');
+  const iAsc=col('total ascent'),iType=col('activity type'),iDate=col('date'),iTitle=col('title'),iDist=col('distance'),iTime=col('time')>=0?col('time'):col('elapsed time'),iHr=col('avg hr'),iMax=col('max hr'),iCal=col('calories');
   if(iType<0||iDate<0)return {runs:[],strength:[],skipped:0,error:'This doesn’t look like a Garmin activities export. It needs "Activity Type" and "Date" columns.'};
   const runs=[],strength=[];let skipped=0;
   const cellNum=(r,i)=>i>=0?num(String(r[i]||'').replace(/,/g,'')):0;
   rows.slice(1).forEach(r=>{
     const type=(r[iType]||'').trim();
     const isRun=/run/i.test(type),isStr=/strength/i.test(type);
-    if(!isRun&&!isStr){skipped++;return}
+    const xt=isRun||isStr?null:/cycl|bik|ride|spin/i.test(type)?'bike':/swim/i.test(type)?'swim':/hik/i.test(type)?'hike':/walk/i.test(type)?'walk':/row/i.test(type)?'row':/hiit|cardio|boot/i.test(type)?'hiit':/yoga|pilates/i.test(type)?'yoga':/stretch|mobility|breath/i.test(type)?'mobility':null;
+    if(!isRun&&!isStr&&!xt){skipped++;return}
     const date=garminDate(r[iDate]);if(!date){skipped++;return}
     const time=Math.round(toSec(iTime>=0?r[iTime]:''));
     const hr=Math.round(cellNum(r,iHr));
     const gid=hash((r[iDate]||'')+'|'+type+'|'+time);
     if(isStr){strength.push({gid,date,time,hr,max:Math.round(cellNum(r,iMax)),cal:Math.round(cellNum(r,iCal))});return}
-    let dist=cellNum(r,iDist);if(units==='km')dist=dist*0.621371;
     const title=(iTitle>=0?r[iTitle]:'').trim();
+    if(xt){
+      let dist=cellNum(r,iDist);if(units==='km'&&(xt==='bike'||xt==='walk'||xt==='hike'))dist=dist*0.621371;
+      let elev=cellNum(r,iAsc);if(units==='km')elev=elev*3.28084;
+      const data={kind:'',time,hr:hr||''};
+      if(XT[xt].dist&&dist)data.dist=xt==='swim'||xt==='row'?String(Math.round(dist)):dist.toFixed(2);
+      if(xt==='swim')data.unit=units==='km'?'m':'yd';
+      if(XT[xt].elev&&elev)data.elev=String(Math.round(elev));
+      runs.push({id:'garmin-'+gid,type:xt,date,title,notes:'',source:'garmin',data});return;
+    }
+    let dist=cellNum(r,iDist);if(units==='km')dist=dist*0.621371;
     runs.push({id:'garmin-'+gid,type:'run',date,title,notes:'',source:'garmin',data:{kind:/race/i.test(title)?'Race':'Easy',dist:dist?dist.toFixed(2):'',time,hr:hr||''}});
   });
   return {runs,strength,skipped};
@@ -1018,9 +1127,9 @@ async function previewImport(){
   pending=runs.concat(merges.map(m=>m.entry));
   const dupes=res.runs.length-runs.length+(res.strength.length-merges.length);
   const li=s=>'<li>'+esc(s)+'</li>';
-  $('#iPreview').innerHTML='<div class="preview"><b>'+runs.length+' new run'+(runs.length===1?'':'s')+', '+merges.length+' strength session'+(merges.length===1?'':'s')+'</b>'+
+  $('#iPreview').innerHTML='<div class="preview"><b>'+runs.length+' new workout'+(runs.length===1?'':'s')+', '+merges.length+' strength session'+(merges.length===1?'':'s')+'</b>'+
     (dupes?'<div>'+dupes+' already in your log</div>':'')+(res.skipped?'<div>'+res.skipped+' other activities skipped</div>':'')+
-    (pending.length?'<ul>'+runs.slice().sort((a,b)=>a.date<b.date?1:-1).map(r=>li(nice(parseYmd(r.date))+' — run, '+(r.data.dist?r.data.dist+' mi':'?')+(r.data.time?' in '+fmt(r.data.time):''))).join('')+
+    (pending.length?'<ul>'+runs.slice().sort((a,b)=>a.date<b.date?1:-1).map(r=>li(nice(parseYmd(r.date))+' — '+TYPES[r.type]+', '+describe(r).meta.replace(' · from Garmin',''))).join('')+
       merges.map(m=>li(nice(parseYmd(m.entry.date))+' — strength'+(m.entry.data.garmin.hr?', '+m.entry.data.garmin.hr+' bpm avg':'')+(m.attach?' → added to your lift':' → new lift entry'))).join('')+'</ul>':'')+'</div>';
   $('#iGo').disabled=!pending.length||state.mode==='connecting';
 }
