@@ -1,5 +1,5 @@
 // Keeps the app opening with no signal. Your workouts themselves are cached by Firebase.
-const VERSION = 'diald-v1';
+const VERSION = 'diald-v2';
 const SHELL = ['./', './index.html', './config.js', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
@@ -26,7 +26,7 @@ self.addEventListener('fetch', e => {
     return;
   }
   // the app's own files: network first so updates show up, cache when offline
-  e.respondWith(fetch(req).then(res => {
+  e.respondWith(fetch(req, { cache: 'no-cache' }).then(res => {
     if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); }
     return res;
   }).catch(() => caches.match(req).then(hit => hit || caches.match('./index.html'))));
