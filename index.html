@@ -67,7 +67,7 @@ button:disabled{opacity:.45;cursor:default}
 <style>
 .top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:22px 0 14px;flex-wrap:wrap}
 .top h1{font-size:clamp(34px,7vw,48px);font-weight:900;letter-spacing:-.01em}
-.tabs{display:flex;gap:6px;background:var(--card);padding:4px;border-radius:12px}
+.tabs{display:flex;gap:4px;background:var(--card);padding:4px;border-radius:12px;max-width:100%;overflow-x:auto;scrollbar-width:none}
 .tabs a{display:flex;align-items:center;min-height:40px;padding:0 clamp(9px,2.6vw,16px);border-radius:9px;color:var(--mute);text-decoration:none;font-weight:600}
 .tabs a[aria-current=page]{background:var(--ink);color:var(--on)}
 .status{font-size:14px;color:var(--mute);min-height:0;margin:0 0 8px}
@@ -75,7 +75,7 @@ button:disabled{opacity:.45;cursor:default}
 </style>
 <header class="top">
   <h1>Diald</h1>
-  <nav class="tabs" aria-label="Views"><a id="tabLog" href="#log">Day</a><a id="tabWeek" href="#week">Week</a><a id="tabRt" href="#routines">Routines</a><a id="tabPrs" href="#prs">PRs</a></nav>
+  <nav class="tabs" aria-label="Views"><a id="tabLog" href="#log">Day</a><a id="tabWeek" href="#week">Week</a><a id="tabRt" href="#routines">Routines</a><a id="tabPrs" href="#prs">PRs</a><a id="tabWatch" href="#watch">Watch</a></nav>
 </header>
 <p class="status" id="status">Connecting to your saved workouts…</p>
 
@@ -130,10 +130,11 @@ button:disabled{opacity:.45;cursor:default}
   <div id="banner"></div>
   <div class="dayhead"><h2 id="dayTitle">Today</h2><span id="daySub" class="status"></span></div>
   <button class="addbig" id="addWorkout" data-addmain>+ Add workout</button>
+  <div id="hDay"></div>
   <div id="rtTip"></div>
   <div id="dayList"></div>
   <div class="imports">
-    <button class="importbtn" id="openImport">Import from Garmin (CSV)</button>
+    <button class="importbtn" id="openImport" hidden>Import from Garmin (CSV)</button><a class="importbtn" href="#watch" style="display:flex;align-items:center;justify-content:center;text-decoration:none;font-weight:600">Import from Garmin, Apple Watch or COROS</a>
   </div>
   <style>
   .acct{margin-top:22px;border-top:1px solid var(--line);padding-top:12px}
@@ -196,8 +197,8 @@ button:disabled{opacity:.45;cursor:default}
   <div class="mix" id="mix"></div>
   <div id="wkDaysPane"><div id="weekDays"></div></div>
   <div id="wkSumPane" hidden>
-    <section class="sumcard"><h3>Your notes for this week</h3><p class="hint">How the week felt, sleep, soreness, goals. These go into your AI summary.</p><textarea id="wkNotes" aria-label="Your notes for this week" placeholder="Felt strong on bench, legs still sore from Saturday…"></textarea><div class="aimeta" id="wkNoteSaved"></div></section>
-    <section class="sumcard"><h3>AI summary</h3><p class="aiout" id="aiOut"></p><div class="aimeta" id="aiMeta"></div><button class="aigo" id="aiGo">Write my summary</button><p class="hint" style="margin-top:8px">Written by Google’s Gemini AI from this week’s workouts and notes. It can make mistakes.</p></section>
+    <section class="sumcard" id="recCard" hidden><h3>Recovery this week</h3><div id="recBody"></div></section>
+    <section class="sumcard"><h3>AI summary</h3><p class="aiout" id="aiOut"></p><div class="aimeta" id="aiMeta"></div><button class="aigo" id="aiGo">Write my summary</button><p class="hint" style="margin-top:8px">Written by Google\u2019s Gemini AI from this week\u2019s workouts, your workout notes and watch data. It can make mistakes.</p></section>
   </div>
   <div class="copyrow"><button id="copyBtn">Copy week summary</button></div>
   <textarea id="copyText" hidden readonly aria-label="Week summary text"></textarea>
@@ -248,6 +249,52 @@ table.prs{width:100%;border-collapse:collapse}
   <p class="sub">Saved workouts you can start in one tap. Your last numbers show in grey as a guide.</p>
   <button class="bigbtn" data-newroutine>+ Create a routine</button>
   <div class="rtlist" id="rtList"></div>
+</main>
+<style>
+.wv h2{font-size:28px;font-weight:900;margin:22px 0 4px}
+.wv .sub{color:var(--mute);margin:0 0 12px;font-size:15px}
+.wsrc{border-radius:14px;background:var(--card);padding:14px;margin-bottom:10px}
+.wsrc h3{font-size:22px;font-weight:800;display:flex;align-items:center;gap:10px}
+.wsrc ol{margin:8px 0 10px;padding-left:20px;font-size:15px}.wsrc li{margin:3px 0}
+.wsrc .gets{font-size:13px;color:var(--mute);margin:0 0 10px}
+.wopts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:12px}
+.wopts select{width:100%;min-height:44px;font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card)}
+.wpick{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:10px;background:var(--ink);color:var(--on);font-weight:600;cursor:pointer;position:relative}
+.wpick input{position:absolute;opacity:0;width:1px;height:1px}
+.wpick:focus-within{outline:3px solid var(--lift);outline-offset:2px}
+.hrow{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 14px}
+.hrow span{display:flex;flex-direction:column;padding:6px 10px;border-radius:10px;background:var(--card);min-width:74px}
+.hrow small{font-size:11px;color:var(--mute);font-weight:600}.hrow b{font-size:16px}
+</style>
+<main id="watchView" class="wv" hidden>
+  <h2>Smartwatch data</h2>
+  <p class="sub">Bring in workouts and daily health stats like sleep, stress and resting heart rate. Anything already in your log is skipped, so it’s safe to import the same file again.</p>
+  <div class="wopts">
+    <label class="fld" style="margin:0"><span>How far back</span><select id="wRange"><option value="30">Last 30 days</option><option value="90" selected>Last 90 days</option><option value="365">Last year</option><option value="all">Everything</option></select></label>
+    <label class="fld" style="margin:0"><span>Garmin CSV distance units</span><select id="wUnits"><option value="mi">Miles</option><option value="km">Kilometers</option></select></label>
+  </div>
+  <section class="wsrc"><h3>Garmin</h3>
+    <p class="gets">Workouts, plus sleep, sleep score, stress, resting HR, HRV, Body Battery and steps.</p>
+    <ol><li><b>Workouts:</b> on a computer, go to connect.garmin.com, then <b>Activities → All Activities → Export CSV</b>.</li>
+    <li><b>Sleep and stress:</b> in Garmin Connect, open your profile, then <b>Account → Data Management → Export Your Data</b>. Garmin emails you a zip. Unzip it, then pick the files in <b>DI_CONNECT/DI-Connect-Wellness</b> (they end in <b>sleepData.json</b> and <b>UDSFile.json</b>).</li>
+    <li>Or export a <b>Sleep Score</b> or <b>Stress</b> report as CSV from Garmin Connect’s Health Stats.</li></ol>
+    <label class="wpick">Choose Garmin files<input type="file" multiple accept=".csv,.json,.fit,.zip" data-wsrc="garmin"></label></section>
+  <section class="wsrc"><h3>Apple Watch</h3>
+    <p class="gets">Workouts, plus sleep, resting HR, HRV and steps. (Apple doesn’t make a sleep score or stress number.)</p>
+    <ol><li>On your iPhone, open the <b>Health</b> app and tap your picture in the top right.</li>
+    <li>Tap <b>Export All Health Data</b>, then <b>Export</b>. This can take a few minutes.</li>
+    <li>Save <b>export.zip</b> to Files, then choose it below.</li></ol>
+    <label class="wpick">Choose export.zip<input type="file" accept=".zip,.xml" data-wsrc="apple"></label></section>
+  <section class="wsrc"><h3>COROS</h3>
+    <p class="gets">Workouts with distance, time, heart rate and elevation. COROS doesn’t let you export sleep or daily stats yourself.</p>
+    <ol><li>On a computer, log in to <b>COROS Training Hub</b> and open <b>Activity List</b>.</li>
+    <li>Click <b>Export Data</b>, choose <b>.FIT</b>, and COROS emails you a zip.</li>
+    <li>Choose that zip below, or any .fit files from the COROS app.</li></ol>
+    <label class="wpick">Choose COROS files<input type="file" multiple accept=".zip,.fit,.tcx" data-wsrc="coros"></label></section>
+  <div id="wPreview"></div>
+  <button class="bigbtn" id="wGo" hidden>Import</button>
+  <h2>Health, last 14 days</h2>
+  <div id="wHealth"></div>
 </main>
 <main id="prView" hidden>
   <section class="prsec"><h2>New in the last 30 days</h2><div class="recent" id="prRecent"></div></section>
@@ -445,7 +492,7 @@ const RUNK=['Easy','Tempo','Intervals','Long','Recovery','Race'];
 const HYK=['Full simulation','Half simulation','Station work','Compromised running','Other'];
 const STATIONS=['SkiErg 1000m','Sled push 50m','Sled pull 50m','Burpee broad jumps 80m','Row 1000m','Farmers carry 200m','Sandbag lunges 100m','Wall balls 100'];
 
-const state={entries:new Map(),custom:new Map(),routines:new Map(),weeknotes:new Map(),aisums:new Map(),day:ymd(new Date()),mode:'connecting',editing:null};
+const state={entries:new Map(),custom:new Map(),routines:new Map(),weeknotes:new Map(),aisums:new Map(),health:new Map(),day:ymd(new Date()),mode:'connecting',editing:null};
 let col=null,fdb=null,uidCur=null;
 const LS='trainlog.v1';
 const status=(t,err)=>{const s=$('#status');s.textContent=t||'';s.classList.toggle('err',!!err)};
@@ -793,8 +840,8 @@ function weekFacts(){
     list.forEach(e=>{const s=describe(e);lines.push('- '+TYPES[e.type]+': '+s.head+(s.meta?' ('+s.meta+')':'')+(s.lines.length?'. '+s.lines.join('; '):'')+(e.notes?'. Their note: "'+e.notes+'"':''))});
     if(plan.length&&!list.some(e=>e.type==='lift'))lines.push('- Planned lift not done: '+plan.join(', '));
   });
-  const n=state.weeknotes.get(weekKey());
-  if(n&&n.text)lines.push('The athlete’s own notes about this week: "'+n.text+'"');
+  const ha=healthAvg(wk.map(x=>ymd(x.d)));
+  if(ha.n){lines.push('Watch health data ('+ha.n+' days): average '+healthText(ha.a)+'.');wk.forEach(({d})=>{const h=state.health.get(ymd(d));if(h)lines.push('  '+nice(d)+': '+healthText(h))})}
   return {text:lines.join('\n'),count:all.length,sig:hash(lines.join('|'))};
 }
 function quickSummary(){
@@ -803,11 +850,13 @@ function quickSummary(){
   const by={};all.forEach(e=>by[TYPES[e.type]]=(by[TYPES[e.type]]||0)+1);
   const days=wk.filter(x=>x.list.length).length,prs=PR.events.filter(v=>ids.has(v.id));
   const missed=wk.filter(x=>routinesFor(ymd(x.d)).length&&!x.list.some(e=>e.type==='lift')&&ymd(x.d)<ymd(new Date())).length;
-  const n=state.weeknotes.get(weekKey());
+  const ha=healthAvg(wk.map(x=>ymd(x.d)));
+  const wn=all.filter(e=>e.notes).map(e=>TYPES[e.type]+': '+e.notes);
   return ['You trained on '+days+' of 7 days: '+Object.entries(by).map(([k,v])=>v+' '+k.toLowerCase()).join(', ')+'.',
     prs.length?'New PRs: '+prs.map(v=>v.label+' ('+v.text+')').join(', ')+'.':'No new PRs this week.',
     missed?missed+' planned lift day'+(missed>1?'s were':' was')+' missed.':'',
-    n&&n.text?'Your notes: '+n.text:''].filter(Boolean).join('\n\n');
+    ha.n?'Recovery: '+healthText(ha.a)+' (daily average).':'',
+    wn.length?'From your workout notes: '+wn.join(' | '):''].filter(Boolean).join('\n\n');
 }
 async function getModel(name){
   const m=await import('https://www.gstatic.com/firebasejs/13.4.0/firebase-ai.js');
@@ -816,11 +865,11 @@ async function getModel(name){
 async function writeSummary(){
   const btn=$('#aiGo'),out=$('#aiOut');
   const f=weekFacts();
-  if(!f.count&&!(state.weeknotes.get(weekKey())||{}).text){out.textContent='Log a workout or add notes for this week first.';return}
+  if(!f.count){out.textContent='Log a workout this week first.';return}
   btn.disabled=true;btn.textContent='Writing…';out.textContent='';$('#aiMeta').textContent='';
   const prompt='You are a supportive, knowledgeable training coach. Write a weekly training review for this athlete using ONLY the facts below. '+
     'Do not invent numbers, workouts or feelings. Plain text, no markdown symbols like ** or #. 120 to 220 words. Use these short sections, each starting on its own line with the label followed by a colon: '+
-    'Overview, Highlights, From your notes, Next week. In "From your notes", reflect what their workout notes and weekly notes say (say there are no notes if there are none). '+
+    'Overview, Highlights, Recovery, From your notes, Next week. In "Recovery", use the watch health data (sleep, sleep score, stress, resting HR, HRV, Body Battery) if present and connect it to their training; if there is none, write "No watch data this week." In "From your notes", reflect what the notes they wrote on each workout say (say there are no notes if there are none). '+
     'In "Next week", give two or three specific, practical suggestions based on the data. No medical advice.\n\nFACTS:\n'+f.text;
   let text='',err=null;
   for(const name of ['gemini-4-hydrogen','gemini-2.5-flash']){
@@ -841,32 +890,329 @@ async function writeSummary(){
   renderSummary();
 }
 function renderSummary(){
-  const wkKey=weekKey(),n=state.weeknotes.get(wkKey),s=state.aisums.get(wkKey);
-  const ta=$('#wkNotes');if(document.activeElement!==ta)ta.value=n?n.text:'';
-  $('#wkNoteSaved').textContent=n&&n.text?'Saved':'';
+  const wkKey=weekKey(),s=state.aisums.get(wkKey),wk=weekData(),ha=healthAvg(wk.map(x=>ymd(x.d)));
+  $('#recCard').hidden=!ha.n;if(ha.n)$('#recBody').innerHTML=healthChips(ha.a).replace('hrow','hrow" style="margin:6px 0 0')+'<p class="hint" style="margin-top:8px">Daily averages from '+ha.n+' day'+(ha.n===1?'':'s')+' of watch data.</p>';
   const f=weekFacts();
   if(s){
     $('#aiOut').textContent=s.text;
     const d=new Date(s.created);
-    $('#aiMeta').textContent='Written '+nice(d)+', '+d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+(s.sig!==f.sig?' · Your week has changed since then. Tap Rewrite to update it.':'');
+    $('#aiMeta').textContent='Written '+nice(d)+', '+d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+(s.sig!==f.sig?' \u00b7 Your week has changed since then. Tap Rewrite to update it.':'');
     $('#aiGo').textContent='Rewrite summary';
   }else{
-    $('#aiOut').textContent=f.count?'Tap the button to get a written review of your week, including what you wrote in your notes.':'Nothing logged this week yet.';
+    $('#aiOut').textContent=f.count?'Tap the button for a written review of your week, built from your workouts, the notes you added to them, and any watch data.':'Nothing logged this week yet.';
     $('#aiMeta').textContent='';$('#aiGo').textContent='Write my summary';
   }
   $('#aiGo').disabled=state.mode==='connecting';
 }
-let noteTimer=null;
-function saveWeekNote(){
-  const text=$('#wkNotes').value.trim(),wkKey=weekKey(),old=state.weeknotes.get(wkKey);
-  if((old?old.text:'')===text)return;
-  const doc={id:'weeknote-'+wkKey,type:'weeknote',week:wkKey,text,updated:Date.now()};
-  state.weeknotes.set(wkKey,doc);if(col)col.doc(doc.id).set(doc).then(()=>{$('#wkNoteSaved').textContent='Saved'}).catch(()=>status('Couldn’t save your notes. Try again.',true));
-}
-$('#wkNotes').addEventListener('input',()=>{$('#wkNoteSaved').textContent='Saving…';clearTimeout(noteTimer);noteTimer=setTimeout(saveWeekNote,800)});
-$('#wkNotes').addEventListener('blur',()=>{clearTimeout(noteTimer);saveWeekNote()});
 $('#aiGo').addEventListener('click',writeSummary);
 document.querySelectorAll('[data-wtab]').forEach(b=>b.addEventListener('click',()=>{wtab=b.dataset.wtab;render()}));
+/* ---------- smartwatch data: Garmin, Apple Watch, COROS ---------- */
+const M2MI=1/1609.344,M2YD=1.09361;
+const KIND_TITLE=s=>String(s||'').replace(/([a-z])([A-Z])/g,'$1 $2').replace(/_/g,' ').replace(/^\w/,c=>c.toUpperCase());
+function mkWorkout(type,o){
+  // o: {date,sec,meters,hr,elevM,title,kind,src,gid}
+  const data={kind:o.kind||'',time:Math.round(o.sec||0),hr:o.hr?Math.round(o.hr):''};
+  const m=num(o.meters);
+  if(m){
+    if(type==='run')data.dist=(m*M2MI).toFixed(2);
+    else if(type==='swim'){data.dist=String(Math.round(m*M2YD));data.unit='yd'}
+    else if(type==='row')data.dist=String(Math.round(m));
+    else if(XT[type]&&XT[type].dist)data.dist=(m*M2MI).toFixed(2);
+  }
+  if(o.elevM&&XT[type]&&XT[type].elev)data.elev=String(Math.round(o.elevM*3.28084));
+  if(type==='run')data.kind='Easy';
+  return {id:o.src+'-'+o.gid,type,date:o.date,title:o.title||'',notes:'',source:o.src,data};
+}
+/* --- FIT (Garmin/COROS/Wahoo activity files) --- */
+const FIT_SPORT={1:'run',2:'bike',5:'swim',11:'walk',15:'row',17:'hike',62:'hiit',6:'Basketball',7:'Soccer',8:'Tennis',9:'Football',12:'XC skiing',13:'Skiing',14:'Snowboarding',16:'Mountaineering',19:'Paddling',20:'Flying',31:'Rock climbing',37:'SUP',38:'Surfing',41:'Kayaking',44:'Kitesurfing',53:'Diving',64:'Racquet sports',65:'Wheelchair',67:'Pickleball'};
+function readFIT(buf){
+  const dv=new DataView(buf),u8=new Uint8Array(buf);
+  if(buf.byteLength<14)return [];
+  const hs=u8[0],dataSize=dv.getUint32(4,true);
+  if(String.fromCharCode(u8[8],u8[9],u8[10],u8[11])!=='.FIT')return [];
+  let p=hs;const end=Math.min(hs+dataSize,buf.byteLength),defs={},sessions=[];
+  const rd=(off,size,base,le)=>{
+    const t=base&0x1f;
+    if(t===0||t===2||t===10||t===13)return size===1?u8[off]:null;
+    if(t===1)return dv.getInt8(off);
+    if(t===3)return size>=2?dv.getInt16(off,le):null;
+    if(t===4||t===11)return size>=2?dv.getUint16(off,le):null;
+    if(t===5)return size>=4?dv.getInt32(off,le):null;
+    if(t===6||t===12)return size>=4?dv.getUint32(off,le):null;
+    return null;
+  };
+  while(p<end){
+    const h=u8[p++];
+    if(h&0x80){const lt=(h>>5)&3,d=defs[lt];if(!d)break;p+=d.len;continue}
+    const lt=h&0x0f;
+    if(h&0x40){
+      const le=u8[p+1]===0,g=le?dv.getUint16(p+2,true):dv.getUint16(p+2,false),n=u8[p+4];p+=5;
+      const fields=[];let len=0;
+      for(let i=0;i<n;i++){fields.push({num:u8[p],size:u8[p+1],base:u8[p+2]});len+=u8[p+1];p+=3}
+      if(h&0x20){const nd=u8[p++];for(let i=0;i<nd;i++){len+=u8[p+1];p+=3}}
+      defs[lt]={g,le,fields,len};
+    }else{
+      const d=defs[lt];if(!d)break;
+      if(d.g===18){const v={};let o=p;d.fields.forEach(f=>{v[f.num]=rd(o,f.size,f.base,d.le);o+=f.size});sessions.push(v)}
+      p+=d.len;
+    }
+  }
+  const bad=x=>x==null||x===0xFFFFFFFF||x===0xFFFF||x===0xFF||x===0x7FFFFFFF;
+  return sessions.map(v=>{
+    const start=bad(v[2])?(bad(v[253])?null:v[253]):v[2];if(start==null)return null;
+    const ms=(start+631065600)*1000,sec=bad(v[7])?(bad(v[8])?0:v[8]/1000):v[7]/1000;
+    return {when:new Date(ms),sec,meters:bad(v[9])?0:v[9]/100,hr:bad(v[16])?0:v[16],max:bad(v[17])?0:v[17],cal:bad(v[11])?0:v[11],elevM:bad(v[22])?0:v[22],sport:bad(v[5])?0:v[5],sub:bad(v[6])?0:v[6]};
+  }).filter(Boolean);
+}
+function fitToItems(sessions,src,out){
+  sessions.forEach(s=>{
+    const date=ymd(s.when),gid=hash(String(s.when.getTime())+'|'+s.sport);
+    if((s.sport===10||s.sport===4)&&s.sub===20){out.strength.push({gid,date,time:Math.round(s.sec),hr:s.hr,max:s.max,cal:s.cal});return}
+    let type=FIT_SPORT[s.sport],kind='';
+    if(s.sport===10&&(s.sub===43||s.sub===44))type='yoga';
+    else if(s.sport===4&&s.sub===14)type='row';
+    else if(s.sport===10||s.sport===4)type=s.sub===26?'hiit':'other';
+    if(!type){type='other';kind=''}
+    if(!TYPES[type]){kind=type;type='sport'}
+    out.workouts.push(mkWorkout(type,{date,sec:s.sec,meters:s.meters,hr:s.hr,elevM:s.elevM,kind,src,gid}));
+  });
+}
+/* --- TCX --- */
+function readTCX(text,src,out){
+  const doc=new DOMParser().parseFromString(text,'application/xml');
+  doc.querySelectorAll('Activity').forEach(a=>{
+    const sport=(a.getAttribute('Sport')||'').toLowerCase(),idt=a.querySelector('Id');
+    const when=new Date(idt?idt.textContent.trim():NaN);if(isNaN(when))return;
+    let sec=0,m=0,hrw=0;
+    a.querySelectorAll('Lap').forEach(l=>{const t=num((l.querySelector('TotalTimeSeconds')||{}).textContent);sec+=t;m+=num((l.querySelector('DistanceMeters')||{}).textContent);const h=l.querySelector('AverageHeartRateBpm Value');if(h)hrw+=num(h.textContent)*t});
+    const type=sport==='running'?'run':sport==='biking'?'bike':'other';
+    out.workouts.push(mkWorkout(type,{date:ymd(when),sec,meters:m,hr:sec?hrw/sec:0,src,gid:hash(when.toISOString()+'|'+sport)}));
+  });
+}
+/* --- Apple Health export.xml (streamed, works on large files) --- */
+const APPLE={Running:'run',Walking:'walk',Hiking:'hike',Cycling:'bike',HandCycling:'bike',Swimming:'swim',Rowing:'row',HighIntensityIntervalTraining:'hiit',CrossTraining:'hiit',MixedCardio:'hiit',Yoga:'yoga',Pilates:'yoga',Flexibility:'mobility',Cooldown:'mobility',MindAndBody:'mobility',PreparationAndRecovery:'mobility'};
+const toMeters=(v,u)=>{v=num(v);u=String(u||'').toLowerCase();return u==='mi'?v*1609.344:u==='km'?v*1000:u==='yd'?v/M2YD:u==='ft'?v*0.3048:v};
+const attr=(tag,name)=>{const m=tag.match(new RegExp('\\s'+name+'="([^"]*)"'));return m?m[1]:''};
+function appleState(){return {sleep:{},steps:{},rhr:{},hrv:{}}}
+function appleRecord(tag,st,since){
+  const type=attr(tag,'type');
+  if(!/SleepAnalysis|RestingHeartRate|HeartRateVariabilitySDNN|StepCount/.test(type))return;
+  const s=attr(tag,'startDate'),e=attr(tag,'endDate'),date=(type.includes('Sleep')?e:s).slice(0,10);
+  if(date<since)return;
+  const src=attr(tag,'sourceName'),val=attr(tag,'value');
+  if(type.includes('SleepAnalysis')){
+    if(!/Asleep/.test(val))return;
+    const sec=(Date.parse(e.replace(' ','T').replace(/ ([+-]\d\d)(\d\d)$/,'$1:$2'))-Date.parse(s.replace(' ','T').replace(/ ([+-]\d\d)(\d\d)$/,'$1:$2')))/1000;
+    if(sec>0){const d=st.sleep[date]||(st.sleep[date]={});d[src]=(d[src]||0)+sec}
+  }else if(type.includes('StepCount')){const d=st.steps[date]||(st.steps[date]={});d[src]=(d[src]||0)+num(val)}
+  else if(type.includes('RestingHeartRate'))st.rhr[date]=num(val);
+  else{const d=st.hrv[date]||(st.hrv[date]=[]);d.push(num(val))}
+}
+function appleWorkout(block,since,out){
+  const tag=block.match(/<Workout\s[^>]*>/)[0];
+  const date=attr(tag,'startDate').slice(0,10);if(!date||date<since)return;
+  const t=attr(tag,'workoutActivityType').replace('HKWorkoutActivityType','');
+  let sec=num(attr(tag,'duration'));const du=attr(tag,'durationUnit');sec=du==='min'?sec*60:du==='hr'?sec*3600:sec;
+  let meters=toMeters(attr(tag,'totalDistance'),attr(tag,'totalDistanceUnit')),hr=0;
+  (block.match(/<WorkoutStatistics\s[^>]*>/g)||[]).forEach(w=>{const ty=attr(w,'type');
+    if(/Distance/.test(ty)&&!meters)meters=toMeters(attr(w,'sum'),attr(w,'unit'));
+    if(/HeartRate$/.test(ty))hr=num(attr(w,'average'))});
+  const el=(block.match(/key="HKElevationAscended" value="([\d.]+) ?(\w+)"/)||[]);
+  const elevM=el[1]?(el[2]==='cm'?num(el[1])/100:el[2]==='ft'?num(el[1])*0.3048:num(el[1])):0;
+  const gid=hash(attr(tag,'startDate')+'|'+t);
+  if(/StrengthTraining|CoreTraining/.test(t)){out.strength.push({gid,date,time:Math.round(sec),hr:Math.round(hr),max:0,cal:0});return}
+  let type=APPLE[t]||'sport',kind='';
+  if(type==='sport'){kind=KIND_TITLE(t);if(/^Other$/.test(t)){type='other';kind=''}}
+  out.workouts.push(mkWorkout(type,{date,sec,meters,hr,elevM,kind,src:'apple',gid}));
+}
+async function readAppleStream(stream,since,out,progress){
+  const st=appleState(),reader=stream.pipeThrough(new TextDecoderStream()).getReader();
+  let buf='',read=0;
+  const flush=final=>{
+    let upto=final?buf.length:buf.lastIndexOf('>')+1;
+    const ow=buf.lastIndexOf('<Workout ');
+    if(!final&&ow>=0&&buf.indexOf('</Workout>',ow)<0&&!/^<Workout\s[^>]*\/>/.test(buf.slice(ow,ow+4000)))upto=Math.min(upto,ow);
+    const part=buf.slice(0,upto);buf=buf.slice(upto);
+    (part.match(/<Workout\s[^>]*>[\s\S]*?<\/Workout>|<Workout\s[^>]*\/>/g)||[]).forEach(b=>appleWorkout(b,since,out));
+    (part.match(/<Record\s[^>]*>/g)||[]).forEach(t=>appleRecord(t,st,since));
+  };
+  for(;;){const {done,value}=await reader.read();if(done)break;buf+=value;read+=value.length;if(buf.length>2e6)flush(false);if(progress)progress(read)}
+  flush(true);
+  const max=o=>Math.max(0,...Object.values(o||{}));
+  new Set([...Object.keys(st.sleep),...Object.keys(st.steps),...Object.keys(st.rhr),...Object.keys(st.hrv)]).forEach(d=>{
+    const h={date:d,src:'apple'};
+    if(st.sleep[d])h.sleep=Math.round(max(st.sleep[d]));
+    if(st.steps[d])h.steps=Math.round(max(st.steps[d]));
+    if(st.rhr[d])h.rhr=Math.round(st.rhr[d]);
+    if(st.hrv[d])h.hrv=Math.round(st.hrv[d].reduce((a,b)=>a+b,0)/st.hrv[d].length);
+    out.health.push(h);
+  });
+}
+/* --- Garmin wellness: JSON from "Export your data", or report CSVs --- */
+function deepFind(o,keys,depth=0){
+  if(!o||typeof o!=='object'||depth>4)return null;
+  for(const k of keys)if(o[k]!=null&&typeof o[k]!=='object')return o[k];
+  for(const v of Object.values(o)){const r=typeof v==='object'?deepFind(v,keys,depth+1):null;if(r!=null)return r}
+  return null;
+}
+function readGarminJSON(data,since,out){
+  const arr=Array.isArray(data)?data:Array.isArray(data&&data.data)?data.data:[data];
+  arr.forEach(it=>{
+    if(!it||typeof it!=='object')return;
+    const date=String(it.calendarDate||it.sleepCalendarDate||'').slice(0,10);if(!/^\d{4}-\d\d-\d\d$/.test(date)||date<since)return;
+    const h={date,src:'garmin'};
+    const sl=num(it.deepSleepSeconds)+num(it.lightSleepSeconds)+num(it.remSleepSeconds);
+    if(sl)h.sleep=Math.round(sl);else if(num(it.sleepTimeSeconds))h.sleep=Math.round(num(it.sleepTimeSeconds));
+    const sc=it.sleepScores?deepFind(it.sleepScores,['overallScore','value']):deepFind(it,['overallSleepScore','sleepScore']);if(num(sc))h.score=Math.round(num(sc));
+    const agg=it.allDayStress&&Array.isArray(it.allDayStress.aggregatorList)?it.allDayStress.aggregatorList.find(a=>a.type==='TOTAL'):null;
+    const stress=agg?agg.averageStressLevel:deepFind(it,['averageStressLevel','avgStressLevel']);if(num(stress)>0)h.stress=Math.round(num(stress));
+    if(num(it.restingHeartRate))h.rhr=Math.round(num(it.restingHeartRate));
+    if(num(it.totalSteps))h.steps=Math.round(num(it.totalSteps));
+    const bbl=it.bodyBattery&&Array.isArray(it.bodyBattery.bodyBatteryStatList)?it.bodyBattery.bodyBatteryStatList.find(b=>/HIGHEST|CHARGED/i.test(b.bodyBatteryStatType||'')):null;
+    if(bbl&&num(bbl.statsValue))h.bb=Math.round(num(bbl.statsValue));else{const b=deepFind(it,['bodyBatteryHighestValue','maxBodyBattery']);if(num(b))h.bb=Math.round(num(b))}
+    const hrv=deepFind(it,['lastNightAvg','avgOvernightHrv']);if(num(hrv))h.hrv=Math.round(num(hrv));
+    if(Object.keys(h).length>2)out.health.push(h);
+  });
+}
+function looseDate(s){
+  s=String(s||'').trim();if(!s)return '';
+  if(/^\d{4}-\d\d-\d\d/.test(s))return s.slice(0,10);
+  let d=/\b\d{4}\b/.test(s)?new Date(s):new Date(s.replace(/^[A-Za-z]{3},?\s+(?=[A-Za-z])/,'')+' '+new Date().getFullYear());
+  if(isNaN(d))return '';
+  if(d>addDays(new Date(),1))d.setFullYear(d.getFullYear()-1);
+  return ymd(d);
+}
+const durSec=s=>{s=String(s||'');const h=s.match(/(\d+)\s*h/),m=s.match(/(\d+)\s*m/);if(h||m)return num(h&&h[1])*3600+num(m&&m[1])*60;return /:/.test(s)?toSec(s)*(s.split(':').length===2?60:1):0};
+function readHealthCSV(text,since,out){
+  const rows=parseCSV(text);if(rows.length<2)return false;
+  let hi=rows.findIndex(r=>r.some(c=>/date|day/i.test(c)));if(hi<0)hi=0;
+  const head=rows[hi].map(h=>h.trim().toLowerCase());
+  let dc=head.findIndex(h=>/date|day/.test(h));if(dc<0)dc=0;
+  const f=re=>head.findIndex((h,i)=>i!==dc&&re.test(h));
+  const c={date:dc,score:f(/^score$|sleep score|quality score/),stress:f(/stress/),rhr:f(/resting/),hrv:f(/hrv|overnight/),bb:f(/body battery|^high$|charged/),steps:f(/steps|^actual$/),sleep:f(/duration|sleep time|total sleep|^sleep$/)};
+  if([c.score,c.stress,c.rhr,c.hrv,c.bb,c.steps,c.sleep].every(i=>i<0))return false;
+  rows.slice(hi+1).forEach(r=>{
+    const date=looseDate(r[c.date]);if(!date||date<since)return;
+    const h={date,src:'garmin'},n=i=>i>=0?num(String(r[i]||'').replace(/[,%a-z ]/gi,'')):0;
+    if(n(c.score))h.score=Math.round(n(c.score));if(n(c.stress))h.stress=Math.round(n(c.stress));if(n(c.rhr))h.rhr=Math.round(n(c.rhr));
+    if(n(c.hrv))h.hrv=Math.round(n(c.hrv));if(n(c.bb))h.bb=Math.round(n(c.bb));if(n(c.steps))h.steps=Math.round(n(c.steps));
+    if(c.sleep>=0&&durSec(r[c.sleep]))h.sleep=Math.round(durSec(r[c.sleep]));
+    if(Object.keys(h).length>2)out.health.push(h);
+  });
+  return true;
+}
+/* --- ZIP (COROS exports, Apple export.zip, Garmin export) --- */
+async function zipEntries(file){
+  const tailLen=Math.min(file.size,66000),tail=new DataView(await file.slice(file.size-tailLen).arrayBuffer());
+  let e=-1;for(let i=tailLen-22;i>=0;i--)if(tail.getUint32(i,true)===0x06054b50){e=i;break}
+  if(e<0)throw new Error('That zip file looks damaged.');
+  const count=tail.getUint16(e+10,true),cdSize=tail.getUint32(e+12,true),cdOff=tail.getUint32(e+16,true);
+  if(cdOff===0xFFFFFFFF)throw new Error('This zip is too big to open here. Unzip it on your computer and choose the files inside instead.');
+  const cd=new DataView(await file.slice(cdOff,cdOff+cdSize).arrayBuffer()),list=[];let p=0;
+  for(let i=0;i<count&&p<cdSize;i++){
+    const method=cd.getUint16(p+10,true),csize=cd.getUint32(p+20,true),nlen=cd.getUint16(p+28,true),xlen=cd.getUint16(p+30,true),clen=cd.getUint16(p+32,true),off=cd.getUint32(p+42,true);
+    const name=new TextDecoder().decode(new Uint8Array(cd.buffer,cd.byteOffset+p+46,nlen));
+    list.push({name,method,csize,off});p+=46+nlen+xlen+clen;
+  }
+  return list;
+}
+async function zipStream(file,ent){
+  const lh=new DataView(await file.slice(ent.off,ent.off+30).arrayBuffer());
+  const start=ent.off+30+lh.getUint16(26,true)+lh.getUint16(28,true);
+  const raw=file.slice(start,start+ent.csize).stream();
+  if(ent.method===0)return raw;
+  if(ent.method===8)return raw.pipeThrough(new DecompressionStream('deflate-raw'));
+  throw new Error('unsupported zip compression');
+}
+const streamToBuf=s=>new Response(s).arrayBuffer();
+const streamToText=s=>new Response(s).text();
+async function readAnyFile(name,getBuf,getText,getStream,since,src,out,progress){
+  const n=name.toLowerCase();
+  if(n.endsWith('.fit')){fitToItems(readFIT(await getBuf()).filter(s=>ymd(s.when)>=since),src,out);return true}
+  if(n.endsWith('.tcx')){readTCX(await getText(),src,out);return true}
+  if(/(^|\/)export\.xml$/.test(n)){await readAppleStream(await getStream(),since,out,progress);return true}
+  if(n.endsWith('.json')){try{readGarminJSON(JSON.parse(await getText()),since,out);return true}catch(e){out.notes.push('Couldn’t read '+name);return false}}
+  if(n.endsWith('.csv')){
+    const text=await getText(),head=(text.split(/\r?\n/)[0]||'').toLowerCase();
+    if(head.includes('activity type')){const r=readGarmin(text,$('#wUnits').value);r.runs.filter(w=>w.date>=since).forEach(w=>out.workouts.push(w));r.strength.filter(s=>s.date>=since).forEach(s=>out.strength.push(s));return true}
+    if(readHealthCSV(text,since,out))return true;
+    out.notes.push(name+' doesn’t look like a workout or health export.');return false;
+  }
+  return false;
+}
+async function readFiles(files,src,since,progress){
+  const out={workouts:[],strength:[],health:[],notes:[]};let used=0;
+  for(const f of files){
+    const n=f.name.toLowerCase();
+    if(n.endsWith('.zip')){
+      const ents=(await zipEntries(f)).filter(e=>!e.name.endsWith('/')&&(/\.(fit|tcx|csv)$/i.test(e.name)||/(^|\/)export\.xml$/i.test(e.name)||/(sleepData|UDSFile|hrv|wellness).*\.json$/i.test(e.name)));
+      for(const e of ents){if(await readAnyFile(e.name,async()=>streamToBuf(await zipStream(f,e)),async()=>streamToText(await zipStream(f,e)),()=>zipStream(f,e),since,src,out,progress))used++}
+    }else if(await readAnyFile(f.name,()=>f.arrayBuffer(),()=>f.text(),async()=>f.stream(),since,src,out,progress))used++;
+  }
+  if(!used&&!out.notes.length)out.notes.push('No workout or health data found in '+(files.length>1?'those files':'that file')+'.');
+  return out;
+}
+function isDupe(w){
+  if(state.entries.has(w.id))return true;
+  const s=activeSec(w);
+  return onDay(w.date).some(e=>e.type===w.type&&s>0&&Math.abs(activeSec(e)-s)<=Math.max(90,s*0.03));
+}
+let wPending=null;
+async function handleWatchFiles(files,src){
+  if(!files.length)return;
+  const days={'30':30,'90':90,'365':365,'all':36500}[$('#wRange').value]||90,since=ymd(addDays(new Date(),-days));
+  $('#wPreview').innerHTML='<div class="preview">Reading '+esc(files.length>1?files.length+' files':files[0].name)+'… <span id="wProg"></span></div>';$('#wGo').hidden=true;
+  const total=[...files].reduce((a,f)=>a+f.size,0);
+  let out;
+  try{out=await readFiles([...files],src,since,read=>{const p=$('#wProg');if(p)p.textContent=Math.min(99,Math.round(read/Math.max(total,1)*100))+'%'})}
+  catch(e){$('#wPreview').innerHTML='<div class="preview">'+esc(e.message||'Couldn’t read that file.')+'</div>';return}
+  const seen=new Set();
+  const workouts=out.workouts.filter(w=>{if(seen.has(w.id)||isDupe(w))return false;seen.add(w.id);return true});
+  const merges=planStrength(out.strength);
+  const hmap={};out.health.forEach(h=>{const cur=hmap[h.date]||{};hmap[h.date]=Object.assign(cur,h)});
+  const health=Object.values(hmap).map(h=>{const old=state.health.get(h.date)||{};const m=Object.assign({},old,h);m.id='health-'+h.date;m.type='health';return m})
+    .filter(h=>{const old=state.health.get(h.date);return !old||['sleep','score','stress','rhr','hrv','bb','steps'].some(k=>h[k]!==old[k])});
+  wPending={workouts,merges,health};
+  const li=s=>'<li>'+esc(s)+'</li>';
+  const skipped=out.workouts.length-workouts.length;
+  $('#wPreview').innerHTML='<div class="preview"><b>'+workouts.length+' new workout'+(workouts.length===1?'':'s')+', '+merges.length+' strength session'+(merges.length===1?'':'s')+', '+health.length+' day'+(health.length===1?'':'s')+' of health data</b>'+
+    (skipped?'<div>'+skipped+' workout'+(skipped===1?' was':'s were')+' already in your log</div>':'')+out.notes.map(n=>'<div>'+esc(n)+'</div>').join('')+
+    '<ul>'+workouts.slice().sort((a,b)=>a.date<b.date?1:-1).slice(0,40).map(w=>li(nice(parseYmd(w.date))+' — '+TYPES[w.type]+(describe(w).meta?', '+describe(w).meta:''))).join('')+
+    merges.slice(0,20).map(m=>li(nice(parseYmd(m.entry.date))+' — strength'+(m.entry.data.garmin.hr?', '+m.entry.data.garmin.hr+' bpm avg':'')+(m.attach?' → added to your lift':' → new lift entry'))).join('')+
+    health.slice().sort((a,b)=>a.date<b.date?1:-1).slice(0,14).map(h=>li(nice(parseYmd(h.date))+' — '+healthText(h))).join('')+
+    (workouts.length+merges.length>60||health.length>14?'<li>…and more</li>':'')+'</ul></div>';
+  $('#wGo').hidden=!(workouts.length||merges.length||health.length);$('#wGo').disabled=state.mode==='connecting';
+}
+async function doWatchImport(){
+  if(!wPending)return;
+  const {workouts,merges,health}=wPending;wPending=null;$('#wGo').hidden=true;
+  const all=workouts.concat(merges.map(m=>m.entry));
+  health.forEach(h=>state.health.set(h.date,h));
+  saveDocs(health);
+  await saveMany(all);
+  $('#wPreview').innerHTML='<div class="preview"><b>Imported.</b> '+all.length+' workout'+(all.length===1?'':'s')+' and '+health.length+' day'+(health.length===1?'':'s')+' of health data.</div>';
+}
+const hfmt=s=>{s=Math.round(s/60);return Math.floor(s/60)+'h '+String(s%60).padStart(2,'0')+'m'};
+function healthText(h){return [h.sleep?'Sleep '+hfmt(h.sleep):'',h.score?'score '+h.score:'',h.stress?'stress '+h.stress:'',h.rhr?'resting HR '+h.rhr:'',h.hrv?'HRV '+h.hrv+' ms':'',h.bb?'Body Battery '+h.bb:'',h.steps?h.steps.toLocaleString()+' steps':''].filter(Boolean).join(' · ')}
+function healthChips(h){
+  if(!h)return '';
+  const c=[[h.sleep,'Sleep',h.sleep&&hfmt(h.sleep)],[h.score,'Sleep score',h.score],[h.stress,'Stress',h.stress],[h.rhr,'Resting HR',h.rhr],[h.hrv,'HRV',h.hrv&&h.hrv+' ms'],[h.bb,'Body Battery',h.bb],[h.steps,'Steps',h.steps&&h.steps.toLocaleString()]].filter(x=>x[0]);
+  return c.length?'<div class="hrow">'+c.map(x=>'<span><small>'+x[1]+'</small><b>'+esc(x[2])+'</b></span>').join('')+'</div>':'';
+}
+function healthAvg(dates){
+  const hs=dates.map(d=>state.health.get(d)).filter(Boolean),a={};
+  ['sleep','score','stress','rhr','hrv','bb','steps'].forEach(k=>{const v=hs.map(h=>num(h[k])).filter(Boolean);if(v.length)a[k]=Math.round(v.reduce((x,y)=>x+y,0)/v.length)});
+  return {a,n:hs.length};
+}
+function renderWatch(){
+  const days=[...Array(14)].map((_,i)=>ymd(addDays(new Date(),-i)));
+  const rows=days.map(d=>[d,state.health.get(d)]).filter(r=>r[1]);
+  $('#wHealth').innerHTML=rows.length?'<div style="overflow-x:auto;margin:0 -4px"><table class="prs" style="min-width:560px;font-size:14px"><thead><tr><th>Day</th><th class="n">Sleep</th><th class="n">Score</th><th class="n">Stress</th><th class="n">Resting HR</th><th class="n">HRV</th><th class="n">Body Battery</th><th class="n">Steps</th></tr></thead><tbody>'+
+    rows.map(([d,h])=>'<tr><td style="white-space:nowrap">'+esc(nice(parseYmd(d)))+'</td><td class="n">'+(h.sleep?hfmt(h.sleep):'')+'</td><td class="n">'+(h.score||'')+'</td><td class="n">'+(h.stress||'')+'</td><td class="n">'+(h.rhr||'')+'</td><td class="n">'+(h.hrv?h.hrv+' ms':'')+'</td><td class="n">'+(h.bb||'')+'</td><td class="n">'+(h.steps?h.steps.toLocaleString():'')+'</td></tr>').join('')+'</tbody></table></div>'
+    :'<div class="empty">No health data yet. Import from Garmin or Apple Watch above to see sleep, stress and more here.</div>';
+}
+document.querySelectorAll('[data-wsrc]').forEach(inp=>inp.addEventListener('change',ev=>{handleWatchFiles(ev.target.files,ev.target.dataset.wsrc);ev.target.value=''}));
+$('#wGo').addEventListener('click',doWatchImport);
 /* ---------- exercise picker ---------- */
 let pickGroup='All';
 function openPicker(){$('#picker').hidden=false;$('#pkSearch').value='';$('#pkNew').hidden=true;renderPicker();setTimeout(()=>$('#pkSearch').focus(),50)}
@@ -1011,13 +1357,14 @@ function renderPRs(){
 }
 
 function render(){
-  const h=location.hash,view=h==='#week'?'week':h==='#prs'?'prs':h==='#routines'?'routines':'log';
-  [['tabLog','log'],['tabWeek','week'],['tabRt','routines'],['tabPrs','prs']].forEach(([id,v])=>$('#'+id).setAttribute('aria-current',view===v?'page':'false'));
-  $('#logView').hidden=view!=='log';$('#weekView').hidden=view!=='week';$('#prView').hidden=view!=='prs';$('#rtView').hidden=view!=='routines';$('#weekSec').hidden=view==='prs'||view==='routines';
+  const h=location.hash,view=h==='#week'?'week':h==='#prs'?'prs':h==='#routines'?'routines':h==='#watch'?'watch':'log';
+  [['tabLog','log'],['tabWeek','week'],['tabRt','routines'],['tabPrs','prs'],['tabWatch','watch']].forEach(([id,v])=>$('#'+id).setAttribute('aria-current',view===v?'page':'false'));
+  $('#logView').hidden=view!=='log';$('#weekView').hidden=view!=='week';$('#prView').hidden=view!=='prs';$('#rtView').hidden=view!=='routines';$('#watchView').hidden=view!=='watch';$('#weekSec').hidden=view==='prs'||view==='routines'||view==='watch';
   document.querySelectorAll('[data-add],#addWorkout').forEach(b=>b.disabled=state.mode==='connecting');
   computePRs();
   if(view==='prs'){renderPRs();return}
   if(view==='routines'){renderRoutines();return}
+  if(view==='watch'){renderWatch();return}
   renderStrip();
   if(view==='log')renderDay();else renderWeek();
 }
@@ -1048,6 +1395,7 @@ function plannedCards(ds){
     '<div class="acts"><button data-skipplan="'+esc(r.id)+'">Edit routine</button><button class="go" data-startroutine="'+esc(r.id)+'">'+(past?'Log it':'Start workout')+'</button></div></article>').join('');
 }
 function renderDay(){
+  $('#hDay').innerHTML=healthChips(state.health.get(state.day));
   $('#rtTip').innerHTML=state.mode!=='connecting'&&!state.routines.size?'<div class="tip"><span>Lift the same workouts each week? Save them as routines and plan your days.</span><a href="#routines">Set up routines</a></div>':'';
   const d=parseYmd(state.day),list=onDay(state.day),isToday=state.day===ymd(new Date());
   $('#dayTitle').textContent=isToday?'Today':LONGDOW[d.getDay()];
@@ -1095,7 +1443,6 @@ function weekText(){
   const wk=weekData(),out=['Training week of '+nice(wk[0].d),''];
   const ids=new Set(wk.flatMap(x=>x.list).map(e=>e.id)),prs=PR.events.filter(v=>ids.has(v.id));
   if(prs.length){out.push('New PRs:');prs.forEach(v=>out.push('  '+v.label+': '+v.text));out.push('')}
-  const wn=state.weeknotes.get(ymd(wk[0].d));if(wn&&wn.text){out.push('My notes: '+wn.text);out.push('')}
   wk.forEach(({d,list})=>{
     out.push(nice(d)+' — '+daySummary(list));
     list.forEach(e=>{const s=describe(e);out.push('  '+TYPES[e.type]+': '+s.head+(s.meta?' ('+s.meta+')':''));s.lines.forEach(l=>out.push('    '+l));if(e.notes)out.push('    Notes: '+e.notes)});
@@ -1261,7 +1608,8 @@ function planStrength(list){
   const out=[],used=new Set();
   list.forEach(s=>{
     const lifts=onDay(s.date).filter(e=>e.type==='lift');
-    if(lifts.some(e=>e.data&&e.data.garmin&&e.data.garmin.gid===s.gid)||state.entries.has('garmin-'+s.gid))return;
+    if(lifts.some(e=>e.data&&e.data.garmin&&(e.data.garmin.gid===s.gid||(s.time&&Math.abs(num(e.data.garmin.time)-s.time)<=Math.max(300,s.time*0.1))))||state.entries.has('garmin-'+s.gid))return;
+    if(out.some(m=>m.entry.date===s.date&&s.time&&Math.abs(num(m.entry.data.garmin.time)-s.time)<=Math.max(300,s.time*0.1)))return;
     const g={gid:s.gid,time:s.time,hr:s.hr||'',max:s.max||'',cal:s.cal||''};
     const target=lifts.find(e=>!(e.data&&e.data.garmin)&&!used.has(e.id));
     if(target){used.add(target.id);out.push({attach:true,entry:{...target,data:{...target.data,garmin:g}}})}
@@ -1269,6 +1617,7 @@ function planStrength(list){
   });
   return out;
 }
+function saveDocs(list){if(!(fdb&&uidCur))return;for(let i=0;i<list.length;i+=400){const b=writeBatch(fdb);list.slice(i,i+400).forEach(r=>b.set(doc(fdb,'users',uidCur,'workouts',r.id),r));b.commit().catch(()=>status('Some data didn\u2019t save. Try again.',true))}}
 async function saveMany(list,btn,label){
   const now=Date.now();
   list.forEach((r,i)=>{if(!r.created)r.created=now+i;r.updated=now;state.entries.set(r.id,r)});
@@ -1301,7 +1650,7 @@ document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!$('#isheet').hid
 
 /* ---------- backup and restore ---------- */
 $('#exportBtn').addEventListener('click',()=>{
-  const json=JSON.stringify({app:'training-log',version:1,exported:new Date().toISOString(),entries:[...state.entries.values(),...state.custom.values(),...state.routines.values(),...state.weeknotes.values(),...state.aisums.values()]});
+  const json=JSON.stringify({app:'training-log',version:1,exported:new Date().toISOString(),entries:[...state.entries.values(),...state.custom.values(),...state.routines.values(),...state.weeknotes.values(),...state.aisums.values(),...state.health.values()]});
   const name='diald-backup-'+ymd(new Date())+'.json';
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([json],{type:'application/json'}));a.download=name;
   document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
@@ -1310,6 +1659,7 @@ $('#exportBtn').addEventListener('click',()=>{
 async function restoreFrom(text){
   let obj;try{obj=JSON.parse(text)}catch(e){status('That isn’t a Diald backup.',true);return}
   const list=(Array.isArray(obj)?obj:obj&&obj.entries)||[];
+  saveDocs(list.filter(e=>e&&e.type==='health'&&e.date&&!state.health.has(e.date)).map(e=>(state.health.set(e.date,e),e)));
   list.filter(e=>e&&(e.type==='weeknote'||e.type==='aisum')&&e.week&&e.id).forEach(e=>{const m=e.type==='weeknote'?state.weeknotes:state.aisums;if(!m.has(e.week)){m.set(e.week,e);if(col)col.doc(e.id).set(e).catch(()=>{})}});
   list.filter(e=>e&&e.type==='routine'&&e.id&&!state.routines.has(e.id)).forEach(e=>{state.routines.set(e.id,e);if(col)col.doc(e.id).set(e).catch(()=>{})});
   list.filter(e=>e&&e.type==='exdef'&&e.name&&!state.custom.has(nk(e.name))).forEach(e=>{state.custom.set(nk(e.name),e);if(col)col.doc(e.id).set(e).catch(()=>{})});
@@ -1349,8 +1699,8 @@ if(!cfg.apiKey||/PASTE/i.test(cfg.apiKey)){
     $('#acctEmail').textContent='Signed in as '+(u.email||'you')+'. Your log is private to this account.';
     state.mode='connecting';status('Loading your workouts…');show('app');render();
     unsub=onSnapshot(collection(fdb,'users',u.uid,'workouts'),{includeMetadataChanges:true},snap=>{
-      state.entries.clear();state.custom.clear();state.routines.clear();state.weeknotes.clear();state.aisums.clear();
-      snap.docs.forEach(d=>{const v=d.data();if(!v||!v.id)return;if(v.type==='exdef'){state.custom.set(nk(v.name),v);return}if(v.type==='routine'){state.routines.set(v.id,v);return}if(v.type==='weeknote'){state.weeknotes.set(v.week,v);return}if(v.type==='aisum'){state.aisums.set(v.week,v);return}state.entries.set(v.id,{...v,data:{...(v.data||{})}})});
+      state.entries.clear();state.custom.clear();state.routines.clear();state.weeknotes.clear();state.aisums.clear();state.health.clear();
+      snap.docs.forEach(d=>{const v=d.data();if(!v||!v.id)return;if(v.type==='exdef'){state.custom.set(nk(v.name),v);return}if(v.type==='routine'){state.routines.set(v.id,v);return}if(v.type==='weeknote'){state.weeknotes.set(v.week,v);return}if(v.type==='aisum'){state.aisums.set(v.week,v);return}if(v.type==='health'){state.health.set(v.date,v);return}state.entries.set(v.id,{...v,data:{...(v.data||{})}})});
       state.mode='synced';
       status(snap.metadata.fromCache?'Offline. Changes save on this device and sync when you’re back online.':snap.metadata.hasPendingWrites?'Saving…':'Synced');
       render();
