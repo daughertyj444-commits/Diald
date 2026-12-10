@@ -510,6 +510,31 @@ table.prs{width:100%;border-collapse:collapse}
 </div>
 <div class="sheet" id="tdSheet" hidden><div class="panel" role="dialog" aria-label="Trophy"><header style="justify-content:flex-end"><button type="button" id="tdClose">Close</button></header><div id="tdBody"></div></div></div>
 <button class="ttoast" id="tToast" hidden aria-live="polite"></button>
+<div class="sheet" id="stkSheet" hidden><div class="panel" role="dialog" aria-labelledby="stkTitle">
+<style>
+.stk-prev{display:grid;place-items:center;min-height:240px;max-height:52vh;padding:18px;border-radius:16px;border:1px solid var(--line);background:conic-gradient(#202226 25%,#17191c 0 50%,#202226 0 75%,#17191c 0) 0 0/22px 22px;overflow:hidden}
+.stk-prev.light{background:conic-gradient(#e9e7e2 25%,#f6f4f0 0 50%,#e9e7e2 0 75%,#f6f4f0 0) 0 0/22px 22px}
+.stk-prev.photo{padding:0;background:#000}
+.stk-prev canvas{max-width:100%;max-height:calc(52vh - 36px);width:auto;height:auto;display:block}
+.stk-prev.photo canvas{max-height:52vh}
+.stk-btns{display:grid;gap:8px;margin-top:14px}
+.stk-btns .save{margin:0}
+.stk-photo{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:12px;border:1px solid var(--line2);background:var(--card2);font-weight:500;cursor:pointer;position:relative}
+.stk-photo input{position:absolute;opacity:0;width:1px;height:1px}
+.stk-photo:focus-within{outline:2px solid var(--gold);outline-offset:2px}
+#stkFmts,#stkThemes{display:flex;gap:6px;flex-wrap:wrap}
+#stkFmts button,#stkThemes button{min-height:38px;border-radius:99px;padding:0 16px;font-size:14px}
+#stkFmts button[aria-pressed=true],#stkThemes button[aria-pressed=true]{background:var(--gold)!important;color:var(--on)!important;border-color:var(--gold)!important}
+</style>
+<header><h2 id="stkTitle">Share</h2><button type="button" id="stkClose">Close</button></header>
+<div class="stk-prev" id="stkPrev"></div>
+<div class="fld"><span>Style</span><div id="stkFmts"></div></div>
+<div class="fld"><span>Color</span><div id="stkThemes"></div></div>
+<div class="stk-btns"><button type="button" class="save" id="stkShare">Share or save sticker</button>
+<label class="stk-photo">Put it on a photo<input type="file" accept="image/*" id="stkPhoto"></label>
+<button type="button" id="stkClearPhoto" hidden>Back to transparent sticker</button></div>
+<p class="hint" style="margin-top:10px">Stickers are transparent PNGs. In Instagram, TikTok or CapCut, start with your photo or video, then add the sticker on top. Or put it on a photo here for a ready-to-post story image.</p>
+</div></div>
 <div class="picker" id="picker" hidden role="dialog" aria-labelledby="pkTitle">
   <div class="pk-top"><div class="pk-in">
     <header><h2 id="pkTitle">Choose exercise</h2><button type="button" id="pkClose">Done</button></header>
@@ -1630,6 +1655,132 @@ $('#prView').addEventListener('click',ev=>{
   if(b.dataset.trophy)openTrophy(b.dataset.trophy);
 });
 $('#tdSheet').addEventListener('click',ev=>{if(ev.target.id==='tdSheet'||ev.target.id==='tdClose'||ev.target.closest('[data-goday]'))$('#tdSheet').hidden=true});
+/* ---------- share stickers ---------- */
+let stk={e:null,fmt:'stack',theme:'white',photo:null,cv:null,blob:null,name:''};
+const STK_FMTS=[['stack','Stack'],['bar','Bar'],['dial','Dial'],['list','Details']];
+const STK_THEMES=[['white','White'],['black','Black'],['gold','Gold']];
+function stickerData(e){
+  const d=e.data||{},s=describe(e),stats=[];
+  const add=(label,value)=>{if(value)stats.push({label,value:String(value)})};
+  if(e.type==='run'){add('Distance',d.dist?(+d.dist).toFixed(2)+' mi':'');add('Time',fmt(d.time));add('Pace',paceOf(num(d.dist),d.time));add('Avg HR',d.hr?d.hr+' bpm':'')}
+  else if(e.type==='lift'){
+    const v=volume(e),sets=(d.ex||[]).reduce((a,x)=>a+workSets(x).length,0);let top=null;
+    (d.ex||[]).forEach(x=>workSets(x).forEach(z=>{if(!top||num(z.w)>num(top.w))top=Object.assign({name:x.name},z)}));
+    add('Volume',v?Math.round(v).toLocaleString()+' lb':'');add('Top set',top&&num(top.w)?top.w+' × '+(top.r||'?'):'');add('Sets',sets||'');add('Time',fmt((d.garmin&&d.garmin.time)||d.dur));
+  }else if(e.type==='hyrox'){add('Total',fmt(d.total));add('Running',fmt(d.run));const st=(d.st||[]).filter(x=>x.t);add('Stations',st.length?st.length+' / 8':'')}
+  else{const c=XT[e.type]||{},unit=e.type==='swim'?(d.unit||'yd'):c.dist;
+    add('Distance',d.dist?(+d.dist).toLocaleString(undefined,{maximumFractionDigits:2})+' '+unit:'');add('Time',fmt(d.time));
+    add(e.type==='bike'?'Speed':'Pace',paceFor(e.type,d.dist,d.time,unit));add('Elevation',d.elev?Math.round(d.elev).toLocaleString()+' ft':'');
+    add('Rounds',d.rounds);add('Avg HR',d.hr?d.hr+' bpm':'');add('Effort',d.rpe?'RPE '+d.rpe:'')}
+  if(!stats.length)add('Logged',TYPES[e.type]);
+  const badges=[];if(PR.ids.has(e.id))badges.push('New PR');
+  TROPHY.lines.forEach(l=>l.levels.forEach((x,i)=>{if(x.via===e.id)badges.push({i,t:TIERS[TIER_KEYS[i]].n+' · '+l.name})}));
+  const bs=badges.map(b=>typeof b==='string'?{i:-1,t:b}:b).sort((a,b)=>b.i-a.i).map(b=>b.t);
+  const lines=e.type==='lift'?(d.ex||[]).filter(x=>workSets(x).length).map(x=>({name:x.name,v:setText(x)})):e.type==='hyrox'?(d.st||[]).filter(x=>x.t).map(x=>({name:x.n,v:fmt(x.t)})):[];
+  return {title:s.head,type:TYPES[e.type],date:nice(parseYmd(e.date)),stats:stats.slice(0,4),badges:bs.slice(0,2),lines};
+}
+const stkCol=t=>t==='black'?{ink:'#111214',mute:'rgba(17,18,20,.6)',acc:'#111214',sh:null,rule:'rgba(17,18,20,.22)'}:t==='gold'?{ink:'#FFFFFF',mute:'rgba(255,255,255,.8)',acc:'#D9BE86',sh:'rgba(0,0,0,.5)',rule:'rgba(217,190,134,.75)'}:{ink:'#FFFFFF',mute:'rgba(255,255,255,.82)',acc:'#FFFFFF',sh:'rgba(0,0,0,.45)',rule:'rgba(255,255,255,.55)'};
+function drawMark(ctx,x,y,r,color){
+  ctx.save();ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineCap='round';ctx.lineWidth=r*.25;
+  const a0=-15*Math.PI/180;ctx.beginPath();ctx.arc(x,y,r,a0,a0+300*Math.PI/180);ctx.stroke();
+  ctx.lineWidth=r*.22;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+Math.cos(-Math.PI/4)*r*.68,y+Math.sin(-Math.PI/4)*r*.68);ctx.stroke();
+  ctx.beginPath();ctx.arc(x,y,r*.2,0,Math.PI*2);ctx.fill();ctx.restore();
+}
+function txt(ctx,s,x,y,size,weight,color,align,maxW,mono,track){
+  let sz=size;const fam=mono?"'Geist Mono',ui-monospace,monospace":"Geist,Inter,system-ui,sans-serif";
+  ctx.font=weight+' '+sz+'px '+fam;try{ctx.letterSpacing=(track||0)+'px'}catch(e){}
+  if(maxW)while(ctx.measureText(s).width>maxW&&sz>12){sz-=2;ctx.font=weight+' '+sz+'px '+fam}
+  ctx.fillStyle=color;ctx.textAlign=align||'left';ctx.textBaseline='alphabetic';ctx.fillText(s,x,y);
+  try{ctx.letterSpacing='0px'}catch(e){}
+  return ctx.measureText(s).width;
+}
+function brand(ctx,x,y,c,scale){drawMark(ctx,x+18*scale,y-12*scale,15*scale,c.acc);txt(ctx,'diald',x+42*scale,y,34*scale,700,c.ink,'left',0,false,-1.5*scale)}
+function pill(ctx,s,x,y,c,align){
+  ctx.font="600 24px 'Geist Mono',ui-monospace,monospace";try{ctx.letterSpacing='1px'}catch(e){}const w=ctx.measureText(s.toUpperCase()).width+44;try{ctx.letterSpacing='0px'}catch(e){}const x0=align==='center'?x-w/2:x;
+  ctx.save();ctx.strokeStyle=c.acc;ctx.lineWidth=2.5;ctx.beginPath();ctx.roundRect(x0,y-36,w,50,25);ctx.stroke();ctx.restore();
+  txt(ctx,s.toUpperCase(),x0+20,y-3,24,600,c.acc,'left',0,true,1);return w;
+}
+function renderSticker(e,fmtKey,theme){
+  const D=stickerData(e),c=stkCol(theme),cv=document.createElement('canvas'),ctx=cv.getContext('2d');
+  const label=s=>s.toUpperCase();
+  const setup=(w,h)=>{cv.width=w;cv.height=h;if(c.sh){ctx.shadowColor=c.sh;ctx.shadowBlur=18;ctx.shadowOffsetY=2}};
+  if(fmtKey==='bar'){
+    const st=D.stats.slice(0,3),W=1600,H=D.badges.length?470:400;setup(W,H);
+    brand(ctx,40,76,c,1.1);txt(ctx,D.title,W-40,76,40,600,c.ink,'right',900,false,-1);
+    const cw=(W-80)/st.length;
+    st.forEach((s,i)=>{const x=40+i*cw;if(i){ctx.save();ctx.shadowColor='transparent';ctx.fillStyle=c.rule;ctx.fillRect(x-1,170,2,170);ctx.restore()}
+      txt(ctx,label(s.label),x+(i?36:0),190,26,500,c.mute,'left',cw-50,true,3);txt(ctx,s.value,x+(i?36:0),320,112,700,c.ink,'left',cw-60,false,-4)});
+    let bx=40;D.badges.forEach(b=>{bx+=pill(ctx,b,bx,H-26,c)+14});
+  }else if(fmtKey==='dial'){
+    const W=1000,H=1160;setup(W,H);const cx=W/2,cy=520,r=380,main=D.stats[0],rest=D.stats.slice(1,3);
+    ctx.save();ctx.lineCap='round';ctx.strokeStyle=c.rule;ctx.lineWidth=26;const a0=-15*Math.PI/180;ctx.beginPath();ctx.arc(cx,cy,r,a0,a0+300*Math.PI/180);ctx.stroke();
+    ctx.strokeStyle=c.acc;ctx.beginPath();ctx.arc(cx,cy,r,a0,a0+.72*300*Math.PI/180);ctx.stroke();
+    for(let i=0;i<=30;i++){const a=a0+i*10*Math.PI/180;const r1=r-48,r2=r-(i%5?62:78);ctx.lineWidth=i%5?3:5;ctx.strokeStyle=c.rule;ctx.beginPath();ctx.moveTo(cx+Math.cos(a)*r1,cy+Math.sin(a)*r1);ctx.lineTo(cx+Math.cos(a)*r2,cy+Math.sin(a)*r2);ctx.stroke()}
+    ctx.restore();
+    txt(ctx,label(D.type)+' · '+label(D.date),cx,cy-140,26,500,c.mute,'center',560,true,3);
+    txt(ctx,main.value,cx,cy+40,170,700,c.ink,'center',560,false,-7);
+    txt(ctx,label(main.label),cx,cy+110,30,500,c.mute,'center',0,true,4);
+    rest.forEach((s,i)=>{const x=rest.length===1?cx:cx+(i?200:-200);txt(ctx,s.value,x,cy+r+110,72,700,c.ink,'center',380,false,-3);txt(ctx,label(s.label),x,cy+r+160,24,500,c.mute,'center',0,true,3)});
+    drawMark(ctx,cx-62,H-38,14,c.acc);txt(ctx,'diald',cx-40,H-26,32,700,c.ink,'left',0,false,-1.5);
+    if(D.badges[0])pill(ctx,D.badges[0],cx,cy-222,c,'center');
+  }else if(fmtKey==='list'&&D.lines.length){
+    const ls=D.lines.slice(0,8),W=1000,H=300+ls.length*104+(D.badges.length?90:0)+150;setup(W,H);
+    brand(ctx,40,70,c,1);txt(ctx,label(D.date),W-40,70,24,500,c.mute,'right',0,true,3);
+    txt(ctx,D.title,40,170,72,700,c.ink,'left',W-80,false,-3);
+    let y=260;ls.forEach(l=>{txt(ctx,l.name,40,y,40,600,c.ink,'left',W-80,false,-1);txt(ctx,l.v,40,y+46,30,500,c.mute,'left',W-80,false,0);y+=104});
+    ctx.save();ctx.shadowColor='transparent';ctx.fillStyle=c.rule;ctx.fillRect(40,y-10,W-80,2);ctx.restore();
+    const st=D.stats.slice(0,3),cw=(W-80)/st.length;st.forEach((s,i)=>{txt(ctx,s.value,40+i*cw,y+80,60,700,c.ink,'left',cw-20,false,-2);txt(ctx,label(s.label),40+i*cw,y+120,22,500,c.mute,'left',0,true,3)});
+    let bx=40;D.badges.forEach(b=>{bx+=pill(ctx,b,bx,H-30,c)+14});
+  }else{
+    const st=D.stats,W=900,H=250+st.length*200+(D.badges.length?100:0)+20;setup(W,H);
+    brand(ctx,40,70,c,1);txt(ctx,label(D.date),W-40,70,24,500,c.mute,'right',0,true,3);
+    txt(ctx,D.title,40,168,66,700,c.ink,'left',W-80,false,-2.5);
+    let y=260;st.forEach(s=>{txt(ctx,label(s.label),40,y+20,26,500,c.mute,'left',0,true,4);txt(ctx,s.value,36,y+150,136,700,c.ink,'left',W-80,false,-6);y+=200});
+    let bx=40;D.badges.forEach(b=>{bx+=pill(ctx,b,bx,H-34,c)+14});
+  }
+  return cv;
+}
+function compositePhoto(img,sticker,fmtKey){
+  const W=1080,H=1920,cv=document.createElement('canvas'),ctx=cv.getContext('2d');cv.width=W;cv.height=H;
+  const s=Math.max(W/img.width,H/img.height),iw=img.width*s,ih=img.height*s;ctx.drawImage(img,(W-iw)/2,(H-ih)/2,iw,ih);
+  const g=ctx.createLinearGradient(0,H*.45,0,H);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.55)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  const maxW=fmtKey==='dial'?760:fmtKey==='bar'?980:860,sc=Math.min(maxW/sticker.width,(H*.62)/sticker.height),sw=sticker.width*sc,sh=sticker.height*sc;
+  ctx.drawImage(sticker,(W-sw)/2,H-sh-140,sw,sh);return cv;
+}
+async function stkRender(){
+  if(!stk.e)return;
+  try{await Promise.all(['700 100px Geist','600 40px Geist','500 24px "Geist Mono"'].map(f=>document.fonts.load(f)))}catch(e){}
+  const sticker=renderSticker(stk.e,stk.fmt,stk.theme);
+  stk.cv=stk.photo?compositePhoto(stk.photo,sticker,stk.fmt):sticker;
+  const type=stk.photo?'image/jpeg':'image/png';
+  stk.name='diald-'+stk.e.date+'-'+stk.e.type+(stk.photo?'.jpg':'.png');
+  const prev=$('#stkPrev');prev.innerHTML='';prev.className='stk-prev'+(stk.photo?' photo':'')+(stk.theme==='black'&&!stk.photo?' light':'');
+  stk.cv.setAttribute('aria-label','Sticker preview');prev.appendChild(stk.cv);
+  stk.blob=null;stk.cv.toBlob(b=>{stk.blob=b},type,.92);
+  $('#stkFmts').innerHTML=STK_FMTS.filter(f=>f[0]!=='list'||stickerData(stk.e).lines.length).map(([k,n])=>'<button type="button" data-sfmt="'+k+'" aria-pressed="'+(k===stk.fmt)+'">'+n+'</button>').join('');
+  $('#stkThemes').innerHTML=STK_THEMES.map(([k,n])=>'<button type="button" data-stheme="'+k+'" aria-pressed="'+(k===stk.theme)+'">'+n+'</button>').join('');
+  $('#stkShare').textContent=stk.photo?'Share or save photo':'Share or save sticker';$('#stkClearPhoto').hidden=!stk.photo;
+}
+function openSticker(id){const e=state.entries.get(id);if(!e)return;stk.e=e;stk.photo=null;if(stk.fmt==='list'&&!stickerData(e).lines.length)stk.fmt='stack';$('#stkSheet').hidden=false;stkRender()}
+async function stkShare(){
+  if(!stk.cv)return;
+  const type=stk.photo?'image/jpeg':'image/png';
+  const blob=stk.blob||await new Promise(r=>stk.cv.toBlob(r,type,.92));if(!blob)return;
+  const file=new File([blob],stk.name,{type});
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});return}}catch(e){if(e&&e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=stk.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
+  status('Saved '+stk.name+' to your downloads.');
+}
+$('#stkSheet').addEventListener('click',ev=>{
+  if(ev.target.id==='stkSheet'||ev.target.id==='stkClose'){$('#stkSheet').hidden=true;return}
+  const b=ev.target.closest('button');if(!b)return;
+  if(b.dataset.sfmt){stk.fmt=b.dataset.sfmt;stkRender();return}
+  if(b.dataset.stheme){stk.theme=b.dataset.stheme;stkRender();return}
+  if(b.id==='stkShare'){stkShare();return}
+  if(b.id==='stkClearPhoto'){stk.photo=null;stkRender()}
+});
+$('#stkPhoto').addEventListener('change',ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;
+  const url=URL.createObjectURL(f),img=new Image();img.onload=()=>{stk.photo=img;stkRender()};img.onerror=()=>status('Couldn’t open that photo. Try a JPEG or PNG.',true);img.src=url});
 /* ---------- exercise picker ---------- */
 let pickGroup='All';
 function openPicker(){$('#picker').hidden=false;$('#pkSearch').value='';$('#pkNew').hidden=true;renderPicker();setTimeout(()=>$('#pkSearch').focus(),50)}
@@ -1802,7 +1953,7 @@ function card(e){
     (e.type==='lift'&&(e.data.ex||[]).length?'<ul class="exl">'+e.data.ex.map(x=>'<li>'+tile(x.name,1)+'<span><b>'+esc(x.name)+'</b><small>'+esc(setText(x))+'</small></span></li>').join('')+'</ul>':s.lines.length?'<ul>'+s.lines.map(l=>'<li>'+esc(l)+'</li>').join('')+'</ul>':'')+
     (s.meta?'<div class="meta">'+esc(s.meta)+'</div>':'')+
     (e.notes?'<p class="note">'+esc(e.notes)+'</p>':'')+
-    '<div class="acts">'+(e.type==='lift'&&(e.data.ex||[]).length?'<button data-asroutine="'+esc(e.id)+'">Save as routine</button>':'')+'<button data-edit="'+esc(e.id)+'">Edit</button><button data-del="'+esc(e.id)+'">Delete</button></div></article>';
+    '<div class="acts"><button data-share="'+esc(e.id)+'">Share</button>'+(e.type==='lift'&&(e.data.ex||[]).length?'<button data-asroutine="'+esc(e.id)+'">Save as routine</button>':'')+'<button data-edit="'+esc(e.id)+'">Edit</button><button data-del="'+esc(e.id)+'">Delete</button></div></article>';
 }
 function plannedCards(ds){
   if(state.mode==='connecting'||liftLogged(ds))return '';
@@ -1924,6 +2075,7 @@ document.addEventListener('click',ev=>{
   const b=ev.target.closest('button');if(!b)return;
   if(b.dataset.day){state.day=b.dataset.day;render();return}
   if(b.dataset.add){$('#chooser').hidden=true;openForm(b.dataset.add);return}
+  if(b.dataset.share){openSticker(b.dataset.share);return}
   if(b.dataset.edit){const e=state.entries.get(b.dataset.edit);if(e)openForm(e.type,e);return}
   if(b.dataset.startroutine){if(location.hash==='#routines'){state.day=ymd(new Date());location.hash='#log'}openForm('lift');useRoutine(b.dataset.startroutine);return}
   if(b.dataset.skipplan){const r=state.routines.get(b.dataset.skipplan);if(r)openRoutine(r);return}
