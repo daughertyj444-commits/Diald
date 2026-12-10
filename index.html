@@ -83,7 +83,8 @@ button:disabled{opacity:.45;cursor:default}
 .weekbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0 10px}
 .weekbar h2{font-size:22px;font-weight:800}
 .weekbar .nav{display:flex;gap:6px}
-.weekbar .nav button{width:44px;padding:0;font-size:20px}
+.weekbar .nav button{min-width:44px;padding:0 10px;font-size:20px}
+#thisWk{font-size:15px}
 .strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
 .strip button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 10px;min-height:76px;background:var(--card);border:2px solid transparent}
 .strip .dow{font-size:12px;color:var(--mute);font-weight:600}
@@ -291,6 +292,14 @@ table.prs{width:100%;border-collapse:collapse}
 .rnew{flex:none;width:120px;border-style:dashed;background:transparent}
 .rform .done,.rform .sethead span:nth-child(4),.rform [data-saveroutine]{visibility:hidden}
 .srbox{display:flex;gap:8px;margin-top:8px}.srbox input{flex:1;min-height:44px;font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card)}
+.daychips{display:flex;gap:6px;flex-wrap:wrap}
+.daychips button{min-width:52px;min-height:42px;border-radius:99px;padding:0 12px;font-size:14px}
+.daychips button[aria-pressed=true]{background:var(--lift);color:var(--on);border-color:var(--lift)}
+.plan{color:var(--lift);font-weight:700}
+.entry.planned{background:transparent;border:2px dashed var(--lift)}
+.entry.planned::before{display:none}
+.acts .go{background:var(--lift);color:var(--on);border-color:var(--lift)}
+.d-plan{box-sizing:border-box;border:2px solid var(--lift);background:transparent}
 .rest select option{color:#111418}
 .resting .pk-list,.resting .panel{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 .resting .wrap{padding-bottom:calc(140px + env(safe-area-inset-bottom))}
@@ -533,11 +542,17 @@ $('#fBody').addEventListener('click',ev=>{
 });
 
 /* ---------- routines: saved exercise lists with target sets ---------- */
+const SHORTDOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const DAYORDER=[1,2,3,4,5,6,0];
+const daysText=r=>(r.days||[]).length===7?'Every day':DAYORDER.filter(d=>(r.days||[]).includes(d)).map(d=>SHORTDOW[d]).join(' \u00b7 ');
+const routinesFor=ds=>{const wd=parseYmd(ds).getDay();return routineList().filter(r=>(r.days||[]).includes(wd))};
+const liftLogged=ds=>onDay(ds).some(e=>e.type==='lift');
 const routineList=()=>[...state.routines.values()].sort((a,b)=>(b.used||b.updated||0)-(a.used||a.updated||0));
 function routineStrip(){
-  const list=routineList();
+  const planned=routinesFor(formCtx.date).map(r=>r.id);
+  const list=routineList().sort((a,b)=>planned.includes(b.id)-planned.includes(a.id));
   return '<div class="fld"><span>Start from a routine</span><div class="rstrip">'+list.map(r=>
-    '<div class="rcard"><button type="button" class="use" data-useroutine="'+esc(r.id)+'"><b>'+esc(r.name)+'</b><small>'+(r.ex||[]).length+' exercise'+((r.ex||[]).length===1?'':'s')+'</small><span class="tiles">'+(r.ex||[]).slice(0,5).map(x=>tile(x.name,1)).join('')+'</span></button>'+
+    '<div class="rcard"><button type="button" class="use" data-useroutine="'+esc(r.id)+'"><b>'+esc(r.name)+'</b><small>'+(planned.includes(r.id)?'<span class="plan">Planned today</span> ':'')+((r.days||[]).length?esc(daysText(r)):(r.ex||[]).length+' exercise'+((r.ex||[]).length===1?'':'s'))+'</small><span class="tiles">'+(r.ex||[]).slice(0,5).map(x=>tile(x.name,1)).join('')+'</span></button>'+
     '<button type="button" class="redit" data-editroutine="'+esc(r.id)+'">Edit</button></div>').join('')+
     '<button type="button" class="rnew" data-newroutine>+ New routine</button></div></div>';
 }
@@ -555,6 +570,7 @@ function openRoutine(r,prefillEx,prefillName){
   $('#fTitle').textContent=r?'Edit routine':'New routine';
   const ex=r?r.ex:(prefillEx||[]).map(x=>({name:x.name,sets:setsOf(x).filter(z=>z.r||z.w).map(z=>({w:z.w||'',r:z.r||'',wu:!!z.wu}))}));
   $('#fBody').innerHTML='<label class="fld"><span>Routine name</span><input name="rname" value="'+esc(r?r.name:prefillName||'')+'" placeholder="Push day" required></label>'+
+    '<div class="fld"><span>Repeat every (optional)</span><div class="daychips">'+DAYORDER.map(d=>'<button type="button" data-rday="'+d+'" aria-pressed="'+(!!(r&&(r.days||[]).includes(d)))+'">'+SHORTDOW[d]+'</button>').join('')+'</div><p class="hint" style="margin-top:6px">On these days Diald shows this routine as your plan, ready to start with one tap.</p></div>'+
     '<div class="fld"><span>Exercises</span><p class="hint">Weights and reps here are your targets. When you start this routine, they show in grey until you have history, then your last session shows instead. Tap a set number to make it a warm-up.</p><div id="exBlocks">'+(ex||[]).map(x=>exBlock(x)).join('')+'</div><button type="button" class="addex" id="addEx">+ Add exercise</button></div>'+
     (r?'<button type="button" class="addset" data-delroutine="'+esc(r.id)+'" style="color:var(--run);border-color:var(--run)">Delete routine</button>':'');
   $('#form').classList.add('rform');$('#form .save').textContent='Save routine';
@@ -571,12 +587,14 @@ function saveRoutineForm(f){
   const name=(f.rname&&f.rname.value.trim())||'';if(!name){f.rname.focus();return}
   const ex=routineFromBlocks(f);if(!ex.length){status('Add at least one exercise to the routine.',true);return}
   const old=state.editing?state.routines.get(state.editing):null,now=Date.now();
-  const r={id:old?old.id:'routine-'+newId(),type:'routine',name,ex,created:old?old.created:now,updated:now};
+  const days=[...f.querySelectorAll('[data-rday][aria-pressed=true]')].map(b=>+b.dataset.rday);
+  const r={id:old?old.id:'routine-'+newId(),type:'routine',name,ex,days,used:old&&old.used||0,created:old?old.created:now,updated:now};
   state.routines.set(r.id,r);if(col)col.doc(r.id).set(r).catch(()=>status('Couldn\u2019t save the routine. Try again.',true));
-  closeForm();status('Saved routine \u201c'+name+'\u201d. Pick it when you start a lift.');
+  closeForm();render();status('Saved routine \u201c'+name+'\u201d.'+(days.length?' Planned for '+daysText(r)+'.':' Pick it when you start a lift.'));
 }
 $('#fBody').addEventListener('click',ev=>{
   const b=ev.target.closest('button');if(!b)return;
+  if(b.dataset.rday){b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true'));return}
   if(b.dataset.useroutine){useRoutine(b.dataset.useroutine);return}
   if(b.dataset.editroutine){openRoutine(state.routines.get(b.dataset.editroutine));return}
   if(b.hasAttribute('data-newroutine')){openRoutine(null);return}
@@ -753,7 +771,7 @@ function renderStrip(){
   $('#strip').innerHTML=[0,1,2,3,4,5,6].map(i=>{
     const d=addDays(mon,i),k=ymd(d);
     const types=[...new Set(onDay(k).map(e=>e.type))];
-    return '<button data-day="'+k+'" aria-pressed="'+(k===state.day)+'" class="'+(k===today?'today':'')+'" aria-label="'+esc(nice(d))+', '+types.length+' kinds of training"><span class="dow">'+DOW[d.getDay()]+'</span><span class="num">'+d.getDate()+'</span><span class="dots">'+types.map(t=>'<i class="d-'+t+'"></i>').join('')+'</span></button>';
+    return '<button data-day="'+k+'" aria-pressed="'+(k===state.day)+'" class="'+(k===today?'today':'')+'" aria-label="'+esc(nice(d))+', '+types.length+' kinds of training"><span class="dow">'+DOW[d.getDay()]+'</span><span class="num">'+d.getDate()+'</span><span class="dots">'+types.map(t=>'<i class="d-'+t+'"></i>').join('')+(routinesFor(k).length&&!types.includes('lift')?'<i class="d-plan" title="Planned"></i>':'')+'</span></button>';
   }).join('');
 }
 function card(e){
@@ -764,12 +782,19 @@ function card(e){
     (e.notes?'<p class="note">'+esc(e.notes)+'</p>':'')+
     '<div class="acts">'+(e.type==='lift'&&(e.data.ex||[]).length?'<button data-asroutine="'+esc(e.id)+'">Save as routine</button>':'')+'<button data-edit="'+esc(e.id)+'">Edit</button><button data-del="'+esc(e.id)+'">Delete</button></div></article>';
 }
+function plannedCards(ds){
+  if(state.mode==='connecting'||liftLogged(ds))return '';
+  const past=ds<ymd(new Date());
+  return routinesFor(ds).map(r=>'<article class="entry t-lift planned"><div class="tag">'+(past?'Planned, not logged':'Planned')+' \u00b7 '+esc(daysText(r))+'</div><h3>'+esc(r.name)+'</h3>'+
+    '<ul class="exl">'+(r.ex||[]).map(x=>'<li>'+tile(x.name,1)+'<span><b>'+esc(x.name)+'</b><small>'+esc(setText({sets:(x.sets||[]).filter(z=>z.r||z.w)})||'')+'</small></span></li>').join('')+'</ul>'+
+    '<div class="acts"><button data-skipplan="'+esc(r.id)+'">Edit routine</button><button class="go" data-startroutine="'+esc(r.id)+'">'+(past?'Log it':'Start workout')+'</button></div></article>').join('');
+}
 function renderDay(){
   const d=parseYmd(state.day),list=onDay(state.day),isToday=state.day===ymd(new Date());
   $('#dayTitle').textContent=isToday?'Today':LONGDOW[d.getDay()];
   $('#daySub').textContent=nice(d)+(list.length?' · '+daySummary(list):'');
   $('#dayList').innerHTML=state.mode==='connecting'?'<div class="empty">Loading your workouts…</div>':
-    list.length?list.map(card).join(''):'<div class="empty">Nothing logged for this day yet. Add a lift, run or Hyrox session above.</div>';
+    plannedCards(state.day)+(list.length?list.map(card).join(''):routinesFor(state.day).length&&!liftLogged(state.day)?'':'<div class="empty">Nothing logged for this day yet. Add a lift, run or Hyrox session above.</div>');
   const now=new Date(),wd=now.getDay();let b='';
   if(wd===0)b='<div class="banner"><span>It’s Sunday. Your week summary is ready.</span><button data-goweek="'+ymd(now)+'">See the week</button></div>';
   else if(wd===1)b='<div class="banner"><span>New week. Look back at last week’s training.</span><button data-goweek="'+ymd(addDays(now,-1))+'">Last week</button></div>';
@@ -790,7 +815,7 @@ function renderWeek(){
   $('#totals').innerHTML=tiles.map(t=>'<div class="tot '+t[0]+'"><div class="big">'+esc(t[1])+'</div><span>'+t[2]+'</span></div>').join('');
   $('#weekDays').innerHTML=wk.map(({d,list})=>'<section class="wday"><header><h3>'+esc(nice(d))+'</h3><span class="sum">'+esc(daySummary(list))+'</span></header>'+
     (list.length?list.map(e=>{const s=describe(e);return '<div class="item t-'+e.type+'"><b>'+esc(TYPES[e.type]+': '+s.head)+(PR.ids.has(e.id)?'<span class="prbadge">New PR</span>':'')+'</b>'+
-      (s.lines.length?'<div>'+esc(s.lines.join('; '))+'</div>':'')+(s.meta?'<div>'+esc(s.meta)+'</div>':'')+(e.notes?'<p class="note">'+esc(e.notes)+'</p>':'')+'</div>'}).join(''):'<div class="rest">No training logged.</div>')+'</section>').join('');
+      (s.lines.length?'<div>'+esc(s.lines.join('; '))+'</div>':'')+(s.meta?'<div>'+esc(s.meta)+'</div>':'')+(e.notes?'<p class="note">'+esc(e.notes)+'</p>':'')+'</div>'}).join(''):'<div class="rest">'+(routinesFor(ymd(d)).length?'Planned: '+esc(routinesFor(ymd(d)).map(r=>r.name).join(', '))+(ymd(d)<ymd(new Date())?' (not logged)':''):'No training logged.')+'</div>')+(list.length&&!list.some(e=>e.type==='lift')&&routinesFor(ymd(d)).length?'<div class="rest">Planned lift not logged: '+esc(routinesFor(ymd(d)).map(r=>r.name).join(', '))+'</div>':'')+'</section>').join('');
   $('#copyText').hidden=true;
 }
 function weekText(){
@@ -825,7 +850,7 @@ function openForm(type,entry){
   $('#fBody').innerHTML=body;$('#sheet').hidden=false;document.querySelectorAll('#exBlocks .exb').forEach(renumber);
   updatePace();
   $('#form .save').textContent='Save workout';$('#form').classList.remove('rform');
-  if(e.type==='lift'&&!entry&&!state.routines.size){openPicker();return}
+  if(e.type==='lift'&&!entry){const p=routinesFor(e.date);if(p.length&&!liftLogged(e.date)){useRoutine(p[0].id);return}if(!state.routines.size){openPicker();return}}
   const first=$('#fBody input[name=exn], #fBody select, #fBody input[name=title]');if(first)first.focus();
 }
 function updatePace(){const p=$('#pace');if(!p)return;const f=$('#form');p.textContent=paceOf(num(f.dist.value),toSec(f.time.value))||'—'}
@@ -857,6 +882,8 @@ document.addEventListener('click',ev=>{
   if(b.dataset.day){state.day=b.dataset.day;render();return}
   if(b.dataset.add){openForm(b.dataset.add);return}
   if(b.dataset.edit){const e=state.entries.get(b.dataset.edit);if(e)openForm(e.type,e);return}
+  if(b.dataset.startroutine){openForm('lift');useRoutine(b.dataset.startroutine);return}
+  if(b.dataset.skipplan){const r=state.routines.get(b.dataset.skipplan);if(r)openRoutine(r);return}
   if(b.dataset.asroutine){const e=state.entries.get(b.dataset.asroutine);if(e)openRoutine(null,e.data.ex,e.title||liftHead(e));return}
   if(b.dataset.del){
     if(b.dataset.armed){remove(b.dataset.del);return}
