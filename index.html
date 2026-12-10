@@ -280,6 +280,17 @@ table.prs{width:100%;border-collapse:collapse}
 .rest .lbl{font-size:12px;opacity:.75;line-height:1.1;font-family:Inter,sans-serif;font-weight:500}
 .rest .t{font-family:Archivo,sans-serif;font-stretch:80%;font-size:30px;font-weight:900;flex:1;font-variant-numeric:tabular-nums;white-space:nowrap}
 .rest button,.rest select{background:transparent;color:inherit;border:1px solid rgb(128 128 128/.45);min-height:40px;padding:0 9px;border-radius:10px;font-size:14px}
+.rstrip{display:flex;gap:8px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none}
+.rcard{flex:none;width:176px;border-radius:14px;background:var(--card);border:1px solid var(--line);padding:10px 10px 8px;display:flex;flex-direction:column;gap:6px}
+.rcard .use{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:6px;border-radius:8px}
+.rcard .use:focus-visible{outline:3px solid var(--lift);outline-offset:2px}
+.rcard b{font-weight:700;font-size:16px;line-height:1.2}
+.rcard small{color:var(--mute);font-size:13px}
+.rcard .tiles{display:flex;gap:4px;flex-wrap:wrap}
+.rcard .redit{min-height:32px;font-size:13px;background:transparent;padding:0 10px;align-self:flex-start}
+.rnew{flex:none;width:120px;border-style:dashed;background:transparent}
+.rform .done,.rform .sethead span:nth-child(4),.rform [data-saveroutine]{visibility:hidden}
+.srbox{display:flex;gap:8px;margin-top:8px}.srbox input{flex:1;min-height:44px;font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card)}
 .rest select option{color:#111418}
 .resting .pk-list,.resting .panel{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 .resting .wrap{padding-bottom:calc(140px + env(safe-area-inset-bottom))}
@@ -354,7 +365,7 @@ const RUNK=['Easy','Tempo','Intervals','Long','Recovery','Race'];
 const HYK=['Full simulation','Half simulation','Station work','Compromised running','Other'];
 const STATIONS=['SkiErg 1000m','Sled push 50m','Sled pull 50m','Burpee broad jumps 80m','Row 1000m','Farmers carry 200m','Sandbag lunges 100m','Wall balls 100'];
 
-const state={entries:new Map(),custom:new Map(),day:ymd(new Date()),mode:'connecting',editing:null};
+const state={entries:new Map(),custom:new Map(),routines:new Map(),day:ymd(new Date()),mode:'connecting',editing:null};
 let col=null,fdb=null,uidCur=null;
 const LS='trainlog.v1';
 const status=(t,err)=>{const s=$('#status');s.textContent=t||'';s.classList.toggle('err',!!err)};
@@ -471,14 +482,18 @@ function setRow(s,i,ph){
     '<button type="button" class="done'+(s.d?' on':'')+'" data-done aria-label="Mark set done">✓</button>'+
     '<button type="button" class="xbtn" data-rmset aria-label="Remove set">×</button></div>';
 }
-function exBlock(x){
-  const info=exInfo(x.name),last=lastTime(x.name,formCtx.date,formCtx.skip);
-  const lastSets=last?setsOf(last.x).filter(s=>s.r||s.w):[];
+function guideSets(name,tpl){
+  const last=lastTime(name,formCtx.date,formCtx.skip);
+  const ls=last?setsOf(last.x).filter(s=>s.r||s.w):[];
+  return {last,ph:i=>ls[i]||(tpl&&tpl[i])||null};
+}
+function exBlock(x,tpl){
+  const info=exInfo(x.name),g=guideSets(x.name,tpl),last=g.last;
   const sets=setsOf(x).length?setsOf(x):[{w:'',r:''}];
-  return '<section class="exb" data-name="'+esc(info.name||x.name)+'"><header>'+tile(x.name)+'<div><b>'+esc(info.name||x.name)+'</b><small>'+esc(info.group)+'</small></div><button type="button" class="xbtn" data-rmex aria-label="Remove exercise">×</button></header>'+
+  return '<section class="exb" data-name="'+esc(info.name||x.name)+'" data-tpl="'+esc(JSON.stringify((tpl||[]).map(z=>({w:z.w||'',r:z.r||''}))))+'"><header>'+tile(x.name)+'<div><b>'+esc(info.name||x.name)+'</b><small>'+esc(info.group)+'</small></div><button type="button" class="xbtn" data-rmex aria-label="Remove exercise">×</button></header>'+
     (last?'<p class="last">Last time, '+esc(nice(parseYmd(last.date)))+': '+esc(setText(last.x))+'</p>':'')+
     '<div class="sethead"><span>Set</span><span>lb</span><span>Reps</span><span>Done</span><span></span></div>'+
-    '<div class="sets">'+sets.map((s,i)=>setRow(s,i,lastSets[i])).join('')+'</div>'+
+    '<div class="sets">'+sets.map((s,i)=>setRow(s,i,g.ph(i))).join('')+'</div>'+
     '<button type="button" class="addset" data-addset>+ Add set</button></section>';
 }
 function renumber(b){let n=0;b.querySelectorAll('.setrow').forEach(r=>{const btn=r.querySelector('.setno');btn.textContent=r.classList.contains('wu')?'W':String(++n)})}
@@ -502,9 +517,10 @@ $('#fBody').addEventListener('click',ev=>{
   if(b.hasAttribute('data-rmex')){blk.remove();return}
   if(b.hasAttribute('data-addset')){
     const rows=blk.querySelectorAll('.setrow'),prev=rows[rows.length-1];
-    const s=prev?{w:prev.querySelector('[name=sw]').value||'',r:prev.querySelector('[name=sr]').value||''}:{w:'',r:''};
-    const last=lastTime(blk.dataset.name,formCtx.date,formCtx.skip),ls=last?setsOf(last.x).filter(z=>z.r||z.w):[];
-    blk.querySelector('.sets').insertAdjacentHTML('beforeend',setRow(s,rows.length,ls[rows.length]));
+    let tpl=[];try{tpl=JSON.parse(blk.dataset.tpl||'[]')}catch(e){}
+    let ph=guideSets(blk.dataset.name,tpl).ph(rows.length);
+    if(prev&&!ph){const pw=prev.querySelector('[name=sw]'),pr=prev.querySelector('[name=sr]'),w=pw.value||pw.placeholder,r=pr.value||pr.placeholder;ph={w:/^\d/.test(w)?w:'',r:/^\d/.test(r)?r:''}}
+    blk.querySelector('.sets').insertAdjacentHTML('beforeend',setRow({w:'',r:''},rows.length,ph));
     renumber(blk);blk.querySelector('.setrow:last-child [name=sw]').focus();return;
   }
   const row=b.closest('.setrow');if(!row)return;
@@ -513,6 +529,73 @@ $('#fBody').addEventListener('click',ev=>{
   if(b.hasAttribute('data-done')){
     const on=!b.classList.contains('on');b.classList.toggle('on',on);row.classList.toggle('isdone',on);
     if(on){row.querySelectorAll('input').forEach(i=>{if(!i.value&&/^\d+(\.\d+)?$/.test(i.placeholder))i.value=i.placeholder});if(!row.classList.contains('wu'))startRest()}
+  }
+});
+
+/* ---------- routines: saved exercise lists with target sets ---------- */
+const routineList=()=>[...state.routines.values()].sort((a,b)=>(b.used||b.updated||0)-(a.used||a.updated||0));
+function routineStrip(){
+  const list=routineList();
+  return '<div class="fld"><span>Start from a routine</span><div class="rstrip">'+list.map(r=>
+    '<div class="rcard"><button type="button" class="use" data-useroutine="'+esc(r.id)+'"><b>'+esc(r.name)+'</b><small>'+(r.ex||[]).length+' exercise'+((r.ex||[]).length===1?'':'s')+'</small><span class="tiles">'+(r.ex||[]).slice(0,5).map(x=>tile(x.name,1)).join('')+'</span></button>'+
+    '<button type="button" class="redit" data-editroutine="'+esc(r.id)+'">Edit</button></div>').join('')+
+    '<button type="button" class="rnew" data-newroutine>+ New routine</button></div></div>';
+}
+function useRoutine(id){
+  const r=state.routines.get(id);if(!r)return;
+  $('#exBlocks').innerHTML=(r.ex||[]).map(x=>{const tpl=setsOf(x);return exBlock({name:x.name,sets:tpl.map(z=>({w:'',r:'',wu:!!z.wu}))},tpl)}).join('');
+  document.querySelectorAll('#exBlocks .exb').forEach(renumber);
+  const t=$('#form [name=title]');if(t&&!t.value)t.value=r.name;
+  document.querySelectorAll('.rcard').forEach(c=>c.style.borderColor=c.querySelector('[data-useroutine="'+CSS.escape(id)+'"]')?'var(--lift)':'');
+  r.used=Date.now();if(col)col.doc(r.id).set(r).catch(()=>{});
+  status('Loaded \u201c'+r.name+'\u201d. Grey numbers are your last session.');
+}
+function openRoutine(r,prefillEx,prefillName){
+  state.ftype='routine';state.editing=r?r.id:null;formCtx={date:ymd(new Date()),skip:null};
+  $('#fTitle').textContent=r?'Edit routine':'New routine';
+  const ex=r?r.ex:(prefillEx||[]).map(x=>({name:x.name,sets:setsOf(x).filter(z=>z.r||z.w).map(z=>({w:z.w||'',r:z.r||'',wu:!!z.wu}))}));
+  $('#fBody').innerHTML='<label class="fld"><span>Routine name</span><input name="rname" value="'+esc(r?r.name:prefillName||'')+'" placeholder="Push day" required></label>'+
+    '<div class="fld"><span>Exercises</span><p class="hint">Weights and reps here are your targets. When you start this routine, they show in grey until you have history, then your last session shows instead. Tap a set number to make it a warm-up.</p><div id="exBlocks">'+(ex||[]).map(x=>exBlock(x)).join('')+'</div><button type="button" class="addex" id="addEx">+ Add exercise</button></div>'+
+    (r?'<button type="button" class="addset" data-delroutine="'+esc(r.id)+'" style="color:var(--run);border-color:var(--run)">Delete routine</button>':'');
+  $('#form').classList.add('rform');$('#form .save').textContent='Save routine';
+  $('#sheet').hidden=false;document.querySelectorAll('#exBlocks .exb').forEach(renumber);
+  if(!r&&!(ex||[]).length)openPicker();else $('#form [name=rname]').focus();
+}
+function routineFromBlocks(f){
+  return [...f.querySelectorAll('.exb')].map(b=>({name:b.dataset.name,sets:[...b.querySelectorAll('.setrow')].map(row=>{
+    const w=row.querySelector('[name=sw]'),r=row.querySelector('[name=sr]');
+    const pick=i=>i.value.trim()||(/^\d/.test(i.placeholder)?i.placeholder:'');
+    return {w:pick(w),r:pick(r),wu:row.classList.contains('wu')};})}));
+}
+function saveRoutineForm(f){
+  const name=(f.rname&&f.rname.value.trim())||'';if(!name){f.rname.focus();return}
+  const ex=routineFromBlocks(f);if(!ex.length){status('Add at least one exercise to the routine.',true);return}
+  const old=state.editing?state.routines.get(state.editing):null,now=Date.now();
+  const r={id:old?old.id:'routine-'+newId(),type:'routine',name,ex,created:old?old.created:now,updated:now};
+  state.routines.set(r.id,r);if(col)col.doc(r.id).set(r).catch(()=>status('Couldn\u2019t save the routine. Try again.',true));
+  closeForm();status('Saved routine \u201c'+name+'\u201d. Pick it when you start a lift.');
+}
+$('#fBody').addEventListener('click',ev=>{
+  const b=ev.target.closest('button');if(!b)return;
+  if(b.dataset.useroutine){useRoutine(b.dataset.useroutine);return}
+  if(b.dataset.editroutine){openRoutine(state.routines.get(b.dataset.editroutine));return}
+  if(b.hasAttribute('data-newroutine')){openRoutine(null);return}
+  if(b.dataset.delroutine){
+    if(!b.dataset.armed){b.dataset.armed='1';b.textContent='Tap again to delete this routine';return}
+    const id=b.dataset.delroutine;state.routines.delete(id);if(col)col.doc(id).delete().catch(()=>{});closeForm();status('Routine deleted.');return;
+  }
+  if(b.hasAttribute('data-saveroutine')){
+    const box=$('#srBox');if(box.innerHTML){box.innerHTML='';return}
+    const t=$('#form [name=title]');
+    box.innerHTML='<div class="srbox"><input id="srName" placeholder="Routine name" aria-label="Routine name" value="'+esc((t&&t.value)||'')+'"><button type="button" class="save" style="margin:0;width:auto;padding:0 18px" data-srsave>Save</button></div>';
+    $('#srName').focus();return;
+  }
+  if(b.hasAttribute('data-srsave')){
+    const name=$('#srName').value.trim();if(!name){$('#srName').focus();return}
+    const ex=routineFromBlocks($('#form'));if(!ex.length){status('Add an exercise first.',true);return}
+    const now=Date.now(),r={id:'routine-'+newId(),type:'routine',name,ex,created:now,updated:now};
+    state.routines.set(r.id,r);if(col)col.doc(r.id).set(r).catch(()=>status('Couldn\u2019t save the routine. Try again.',true));
+    $('#srBox').innerHTML='<p class="hint" style="margin-top:8px">Saved \u201c'+esc(name)+'\u201d. It\u2019ll be there next time you start a lift.</p>';
   }
 });
 
@@ -679,7 +762,7 @@ function card(e){
     (e.type==='lift'&&(e.data.ex||[]).length?'<ul class="exl">'+e.data.ex.map(x=>'<li>'+tile(x.name,1)+'<span><b>'+esc(x.name)+'</b><small>'+esc(setText(x))+'</small></span></li>').join('')+'</ul>':s.lines.length?'<ul>'+s.lines.map(l=>'<li>'+esc(l)+'</li>').join('')+'</ul>':'')+
     (s.meta?'<div class="meta">'+esc(s.meta)+'</div>':'')+
     (e.notes?'<p class="note">'+esc(e.notes)+'</p>':'')+
-    '<div class="acts"><button data-edit="'+esc(e.id)+'">Edit</button><button data-del="'+esc(e.id)+'">Delete</button></div></article>';
+    '<div class="acts">'+(e.type==='lift'&&(e.data.ex||[]).length?'<button data-asroutine="'+esc(e.id)+'">Save as routine</button>':'')+'<button data-edit="'+esc(e.id)+'">Edit</button><button data-del="'+esc(e.id)+'">Delete</button></div></article>';
 }
 function renderDay(){
   const d=parseYmd(state.day),list=onDay(state.day),isToday=state.day===ymd(new Date());
@@ -729,7 +812,8 @@ function openForm(type,entry){
   $('#fTitle').textContent=(entry?'Edit ':'Log ')+TYPES[e.type].toLowerCase();
   let body='<div class="two"><label class="fld"><span>Date</span><input type="date" name="date" value="'+esc(e.date)+'" required></label><label class="fld"><span>Title (optional)</span><input name="title" value="'+esc(e.title)+'" placeholder="'+(e.type==='lift'?'Upper body':e.type==='run'?'Morning run':'Hyrox sim')+'"></label></div>';
   if(e.type==='lift'){
-    body+='<div class="fld"><span>Exercises</span><p class="hint">Tap a set number to mark it as a warm-up. Tick \u2713 when a set is done to start your rest timer.</p><div id="exBlocks">'+(d.ex||[]).map(exBlock).join('')+'</div><button type="button" class="addex" id="addEx">+ Add exercise</button></div>';
+    if(!entry)body+=routineStrip();
+    body+='<div class="fld"><span>Exercises</span><p class="hint">Tap a set number to mark it as a warm-up. Tick \u2713 when a set is done to start your rest timer.</p><div id="exBlocks">'+(d.ex||[]).map(x=>exBlock(x)).join('')+'</div><button type="button" class="addex" id="addEx">+ Add exercise</button><button type="button" class="addset" data-saveroutine style="margin-top:10px">Save these exercises as a routine</button><div id="srBox"></div></div>';
   }else if(e.type==='run'){
     body+='<label class="fld"><span>Run type</span><select name="kind">'+opt(RUNK,d.kind||'Easy')+'</select></label><div class="two"><label class="fld"><span>Distance (miles)</span><input name="dist" inputmode="decimal" value="'+esc(d.dist||'')+'" placeholder="3.1"></label><label class="fld"><span>Time (mm:ss or h:mm:ss)</span><input name="time" value="'+esc(fmt(d.time))+'" placeholder="27:30"></label></div><p>Pace: <span class="pace" id="pace">—</span></p>';
   }else{
@@ -740,13 +824,15 @@ function openForm(type,entry){
   body+='<label class="fld"><span>Notes</span><textarea name="notes" placeholder="How it felt, RPE, what to change next time">'+esc(e.notes)+'</textarea></label>';
   $('#fBody').innerHTML=body;$('#sheet').hidden=false;document.querySelectorAll('#exBlocks .exb').forEach(renumber);
   updatePace();
-  if(e.type==='lift'&&!entry){openPicker();return}
+  $('#form .save').textContent='Save workout';$('#form').classList.remove('rform');
+  if(e.type==='lift'&&!entry&&!state.routines.size){openPicker();return}
   const first=$('#fBody input[name=exn], #fBody select, #fBody input[name=title]');if(first)first.focus();
 }
 function updatePace(){const p=$('#pace');if(!p)return;const f=$('#form');p.textContent=paceOf(num(f.dist.value),toSec(f.time.value))||'—'}
 function closeForm(){$('#sheet').hidden=true;$('#fBody').innerHTML='';state.editing=null}
 $('#form').addEventListener('submit',ev=>{
   ev.preventDefault();const f=ev.target,t=state.ftype;let data={};
+  if(t==='routine'){saveRoutineForm(f);return}
   if(t==='lift'){
     data.ex=gatherLift(f);
   }else if(t==='run'){
@@ -771,6 +857,7 @@ document.addEventListener('click',ev=>{
   if(b.dataset.day){state.day=b.dataset.day;render();return}
   if(b.dataset.add){openForm(b.dataset.add);return}
   if(b.dataset.edit){const e=state.entries.get(b.dataset.edit);if(e)openForm(e.type,e);return}
+  if(b.dataset.asroutine){const e=state.entries.get(b.dataset.asroutine);if(e)openRoutine(null,e.data.ex,e.title||liftHead(e));return}
   if(b.dataset.del){
     if(b.dataset.armed){remove(b.dataset.del);return}
     b.dataset.armed='1';b.textContent='Tap again to delete';setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent='Delete'}},3000);return;
@@ -898,7 +985,7 @@ document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!$('#isheet').hid
 
 /* ---------- backup and restore ---------- */
 $('#exportBtn').addEventListener('click',()=>{
-  const json=JSON.stringify({app:'training-log',version:1,exported:new Date().toISOString(),entries:[...state.entries.values(),...state.custom.values()]});
+  const json=JSON.stringify({app:'training-log',version:1,exported:new Date().toISOString(),entries:[...state.entries.values(),...state.custom.values(),...state.routines.values()]});
   const name='diald-backup-'+ymd(new Date())+'.json';
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([json],{type:'application/json'}));a.download=name;
   document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
@@ -907,6 +994,7 @@ $('#exportBtn').addEventListener('click',()=>{
 async function restoreFrom(text){
   let obj;try{obj=JSON.parse(text)}catch(e){status('That isn’t a Diald backup.',true);return}
   const list=(Array.isArray(obj)?obj:obj&&obj.entries)||[];
+  list.filter(e=>e&&e.type==='routine'&&e.id&&!state.routines.has(e.id)).forEach(e=>{state.routines.set(e.id,e);if(col)col.doc(e.id).set(e).catch(()=>{})});
   list.filter(e=>e&&e.type==='exdef'&&e.name&&!state.custom.has(nk(e.name))).forEach(e=>{state.custom.set(nk(e.name),e);if(col)col.doc(e.id).set(e).catch(()=>{})});
   const valid=list.filter(e=>e&&typeof e.id==='string'&&TYPES[e.type]&&/^\d{4}-\d{2}-\d{2}$/.test(e.date||''));
   if(!valid.length){status('No workouts found in that backup.',true);return}
@@ -944,8 +1032,8 @@ if(!cfg.apiKey||/PASTE/i.test(cfg.apiKey)){
     $('#acctEmail').textContent='Signed in as '+(u.email||'you')+'. Your log is private to this account.';
     state.mode='connecting';status('Loading your workouts…');show('app');render();
     unsub=onSnapshot(collection(fdb,'users',u.uid,'workouts'),{includeMetadataChanges:true},snap=>{
-      state.entries.clear();state.custom.clear();
-      snap.docs.forEach(d=>{const v=d.data();if(!v||!v.id)return;if(v.type==='exdef'){state.custom.set(nk(v.name),v);return}state.entries.set(v.id,{...v,data:{...(v.data||{})}})});
+      state.entries.clear();state.custom.clear();state.routines.clear();
+      snap.docs.forEach(d=>{const v=d.data();if(!v||!v.id)return;if(v.type==='exdef'){state.custom.set(nk(v.name),v);return}if(v.type==='routine'){state.routines.set(v.id,v);return}state.entries.set(v.id,{...v,data:{...(v.data||{})}})});
       state.mode='synced';
       status(snap.metadata.fromCache?'Offline. Changes save on this device and sync when you’re back online.':snap.metadata.hasPendingWrites?'Saving…':'Synced');
       render();
