@@ -131,6 +131,7 @@ button:disabled{opacity:.45;cursor:default}
   <div class="dayhead"><h2 id="dayTitle">Today</h2><span id="daySub" class="status"></span></div>
   <button class="addbig" id="addWorkout" data-addmain>+ Add workout</button>
   <div id="hDay"></div>
+  <div id="draftTip"></div>
   <div id="rtTip"></div>
   <div id="dayList"></div>
   <div class="imports">
@@ -366,6 +367,7 @@ table.prs{width:100%;border-collapse:collapse}
 .tt-diamond{color:#8FD6EA!important}.tt-legend{color:#D9BE86!important}.nt-diamond{color:#8FD6EA}.nt-legend{color:#D9BE86}
 .td-tier.diamond{color:#8FD6EA}.td-tier.legend{color:#D9BE86}
 .pips{gap:3px!important}.pips i{width:7px!important;height:7px!important}
+.tip.draft{border-color:var(--goldline)!important}.tip.draft .dbtns{display:flex;gap:8px}.tip.draft .dbtns button{min-height:40px;padding:0 16px}.tip.draft .go{background:var(--gold)!important;color:var(--on)!important;border-color:var(--gold)!important;font-weight:600}
 .ttoast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:12px;padding:10px 18px 10px 10px;border-radius:18px;background:rgba(28,30,34,.92);border:1px solid var(--goldline);box-shadow:0 18px 40px rgba(0,0,0,.5);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);min-width:240px;text-align:left}
 .ttoast svg{width:46px;height:46px;flex:none}
 .ttoast small{display:block;font:500 10.5px 'Geist Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--gold)}
@@ -941,7 +943,7 @@ function openRoutine(r,prefillEx,prefillName){
     (r?'<button type="button" class="addset" data-delroutine="'+esc(r.id)+'" style="color:var(--run);border-color:var(--run)">Delete routine</button>':'');
   $('#form').classList.add('rform');$('#form .save').textContent='Save routine';
   $('#sheet').hidden=false;document.querySelectorAll('#exBlocks .exb').forEach(renumber);
-  if(!r&&!(ex||[]).length)openPicker();else $('#form [name=rname]').focus();
+  if(!r&&!(ex||[]).length)openPicker();else $('#form [name=rname]').focus();markInitial();
 }
 function routineFromBlocks(f){
   return [...f.querySelectorAll('.exb')].map(b=>({name:b.dataset.name,sets:[...b.querySelectorAll('.setrow')].map(row=>{
@@ -956,7 +958,7 @@ function saveRoutineForm(f){
   const days=[...f.querySelectorAll('[data-rday][aria-pressed=true]')].map(b=>+b.dataset.rday);
   const r={id:old?old.id:'routine-'+newId(),type:'routine',name,ex,days,used:old&&old.used||0,created:old?old.created:now,updated:now};
   state.routines.set(r.id,r);if(col)col.doc(r.id).set(r).catch(()=>status('Couldn\u2019t save the routine. Try again.',true));
-  closeForm();render();status('Saved routine \u201c'+name+'\u201d.'+(days.length?' Planned for '+daysText(r)+'.':' Pick it when you start a lift.'));
+  closeForm();clearDraft();render();status('Saved routine \u201c'+name+'\u201d.'+(days.length?' Planned for '+daysText(r)+'.':' Pick it when you start a lift.'));
 }
 $('#fBody').addEventListener('click',ev=>{
   const b=ev.target.closest('button');if(!b)return;
@@ -966,7 +968,7 @@ $('#fBody').addEventListener('click',ev=>{
   if(b.hasAttribute('data-newroutine')){openRoutine(null);return}
   if(b.dataset.delroutine){
     if(!b.dataset.armed){b.dataset.armed='1';b.textContent='Tap again to delete this routine';return}
-    const id=b.dataset.delroutine;state.routines.delete(id);if(col)col.doc(id).delete().catch(()=>{});closeForm();render();status('Routine deleted.');return;
+    const id=b.dataset.delroutine;state.routines.delete(id);if(col)col.doc(id).delete().catch(()=>{});closeForm();clearDraft();render();status('Routine deleted.');return;
   }
   if(b.hasAttribute('data-saveroutine')){
     const box=$('#srBox');if(box.innerHTML){box.innerHTML='';return}
@@ -1781,6 +1783,77 @@ $('#stkSheet').addEventListener('click',ev=>{
 });
 $('#stkPhoto').addEventListener('change',ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;
   const url=URL.createObjectURL(f),img=new Image();img.onload=()=>{stk.photo=img;stkRender()};img.onerror=()=>status('Couldn’t open that photo. Try a JPEG or PNG.',true);img.src=url});
+/* ---------- autosave: a workout in progress survives the app being closed or unloaded ---------- */
+const DKEY='diald.draft';
+let draftTimer=null,draftCloudTimer=null,resumeChecked=false,restoring=false,formInitial='',draftCloud=false;
+const deviceId=(()=>{try{let d=localStorage.getItem('diald.device');if(!d){d=Math.random().toString(36).slice(2,10);localStorage.setItem('diald.device',d)}return d}catch(e){return 'x'}})();
+function snapshotForm(){
+  if($('#sheet').hidden||!state.ftype)return null;
+  const f=$('#form'),fields={};
+  [...f.elements].forEach(el=>{if(!el.name||el.type==='file'||el.closest('.exb'))return;fields[el.name]=el.value});
+  const blocks=[...f.querySelectorAll('.exb')].map(b=>{let tpl=[];try{tpl=JSON.parse(b.dataset.tpl||'[]')}catch(e){}
+    return {name:b.dataset.name,tpl,sets:[...b.querySelectorAll('.setrow')].map(r=>({w:r.querySelector('[name=sw]').value,r:r.querySelector('[name=sr]').value,wu:r.classList.contains('wu'),d:r.querySelector('.done').classList.contains('on')}))}});
+  const days=[...f.querySelectorAll('[data-rday][aria-pressed=true]')].map(b=>+b.dataset.rday);
+  return {v:1,ftype:state.ftype,editing:state.editing,ctx:formCtx,fields,blocks,days,rest:rest.timer?rest.end:0,updated:Date.now(),device:deviceId,initial:formInitial};
+}
+const draftKey=d=>d?JSON.stringify([d.fields,d.blocks,d.days]):'';
+function markInitial(){const d=snapshotForm();formInitial=draftKey(d)}
+function readLocalDraft(){try{return JSON.parse(localStorage.getItem(DKEY)||'null')}catch(e){return null}}
+function getDraft(){
+  const l=readLocalDraft();let c=null;try{c=state.cloudDraft?JSON.parse(state.cloudDraft.json):null}catch(e){}
+  if(l&&c)return (c.updated||0)>(l.updated||0)?c:l;return l||c;
+}
+function persistDraft(d,now){
+  try{localStorage.setItem(DKEY,JSON.stringify(d))}catch(e){}
+  clearTimeout(draftCloudTimer);
+  const push=()=>{if(col){draftCloud=true;col.doc('draft').set({id:'draft',type:'draft',json:JSON.stringify(d),updated:d.updated}).catch(()=>{})}};
+  if(now)push();else draftCloudTimer=setTimeout(push,3000);
+}
+function clearDraft(){
+  try{localStorage.removeItem(DKEY)}catch(e){}clearTimeout(draftCloudTimer);
+  if(col&&(draftCloud||state.cloudDraft))col.doc('draft').delete().catch(()=>{});
+  draftCloud=false;state.cloudDraft=null;
+}
+function saveDraft(now){
+  if(restoring)return;const d=snapshotForm();if(!d)return;
+  if(draftKey(d)===d.initial){const old=readLocalDraft();if(old&&!old.closed)clearDraft();return}
+  persistDraft(d,now);
+}
+const queueDraft=()=>{clearTimeout(draftTimer);draftTimer=setTimeout(()=>saveDraft(false),400)};
+new MutationObserver(queueDraft).observe($('#fBody'),{childList:true,subtree:true,attributes:true,attributeFilter:['class','aria-pressed']});
+$('#form').addEventListener('input',queueDraft);$('#form').addEventListener('change',queueDraft);
+const flushDraft=()=>{clearTimeout(draftTimer);saveDraft(true)};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushDraft()});
+window.addEventListener('pagehide',flushDraft);
+function restoreDraft(d){
+  restoring=true;
+  try{
+    if(d.ftype==='routine'){openRoutine(d.editing?state.routines.get(d.editing)||null:null)}
+    else{const ent=d.editing?state.entries.get(d.editing):null;if(d.editing&&!ent){clearDraft();return}openForm(d.ftype,ent)}
+    if(!$('#picker').hidden)closePicker();
+    if(d.ctx)formCtx=d.ctx;state.editing=d.editing||null;
+    const f=$('#form');
+    Object.entries(d.fields||{}).forEach(([k,v])=>{const el=f.elements[k];if(el&&el.type!=='file'&&!(el instanceof RadioNodeList))el.value=v});
+    if($('#exBlocks')){$('#exBlocks').innerHTML=(d.blocks||[]).map(b=>exBlock({name:b.name,sets:b.sets.map(s=>({w:s.w,r:s.r,wu:!!s.wu,d:!!s.d}))},b.tpl&&b.tpl.length?b.tpl:null)).join('');document.querySelectorAll('#exBlocks .exb').forEach(renumber)}
+    f.querySelectorAll('[data-rday]').forEach(b=>b.setAttribute('aria-pressed',String((d.days||[]).includes(+b.dataset.rday))));
+    if(typeof updatePace==='function')updatePace();
+    if(d.rest&&d.rest>Date.now()+1000)startRest((d.rest-Date.now())/1000);
+    formInitial=d.initial||'';
+  }finally{restoring=false}
+  d.closed=false;d.updated=Date.now();persistDraft(d,false);
+  render();
+}
+function maybeResume(){
+  const d=getDraft();if(!d)return;
+  if(!d.closed&&d.device===deviceId&&$('#sheet').hidden){restoreDraft(d);status('Restored your workout in progress.')}
+  else render();
+}
+function draftTip(){
+  const d=getDraft();if(!d||!$('#sheet').hidden)return '';
+  const what=d.ftype==='routine'?'routine':(TYPES[d.ftype]||'workout').toLowerCase(),sets=(d.blocks||[]).reduce((a,b)=>a+b.sets.filter(s=>s.w||s.r||s.d).length,0);
+  const when=d.fields&&d.fields.date?nice(parseYmd(d.fields.date)):'';
+  return '<div class="tip draft"><span>Unsaved '+esc(what)+(when?' from '+esc(when):'')+(sets?' · '+sets+' set'+(sets===1?'':'s')+' logged':'')+(d.device!==deviceId?' (started on another device)':'')+'</span><span class="dbtns"><button type="button" data-draft="discard">Discard</button><button type="button" class="go" data-draft="resume">Resume</button></span></div>';
+}
 /* ---------- exercise picker ---------- */
 let pickGroup='All';
 function openPicker(){$('#picker').hidden=false;$('#pkSearch').value='';$('#pkNew').hidden=true;renderPicker();setTimeout(()=>$('#pkSearch').focus(),50)}
@@ -1963,6 +2036,7 @@ function plannedCards(ds){
     '<div class="acts"><button data-skipplan="'+esc(r.id)+'">Edit routine</button><button class="go" data-startroutine="'+esc(r.id)+'">'+(past?'Log it':'Start workout')+'</button></div></article>').join('');
 }
 function renderDay(){
+  $('#draftTip').innerHTML=draftTip();
   $('#hDay').innerHTML=healthChips(state.health.get(state.day));
   $('#rtTip').innerHTML=state.mode!=='connecting'&&!state.routines.size?'<div class="tip"><span>Lift the same workouts each week? Save them as routines and plan your days.</span><a href="#routines">Set up routines</a></div>':'';
   const d=parseYmd(state.day),list=onDay(state.day),isToday=state.day===ymd(new Date());
@@ -2042,11 +2116,12 @@ function openForm(type,entry){
   $('#fBody').innerHTML=body;$('#sheet').hidden=false;document.querySelectorAll('#exBlocks .exb').forEach(renumber);
   updatePace();
   $('#form .save').textContent='Save workout';$('#form').classList.remove('rform');
-  if(e.type==='lift'&&!entry){const p=routinesFor(e.date);if(p.length&&!liftLogged(e.date)){useRoutine(p[0].id);return}}
+  if(e.type==='lift'&&!entry){const p=routinesFor(e.date);if(p.length&&!liftLogged(e.date)){useRoutine(p[0].id);markInitial();return}}
   const first=$('#fBody input[name=exn], #fBody select, #fBody input[name=title]');if(first)first.focus();
+  markInitial();
 }
 function updatePace(){const p=$('#pace');if(!p)return;const f=$('#form');p.textContent=paceFor(state.ftype,f.dist.value,toSec(f.time.value),f.elements.unit?f.elements.unit.value:'')||'—'}
-function closeForm(){$('#sheet').hidden=true;$('#fBody').innerHTML='';state.editing=null}
+function closeForm(){if(!restoring){const d=snapshotForm();if(d&&draftKey(d)!==d.initial){d.closed=true;persistDraft(d,true)}}$('#sheet').hidden=true;$('#fBody').innerHTML='';state.editing=null;state.ftype=null;if(state.mode==='synced')render()}
 $('#form').addEventListener('submit',ev=>{
   ev.preventDefault();const f=ev.target,t=state.ftype;let data={};
   if(t==='routine'){saveRoutineForm(f);return}
@@ -2065,7 +2140,7 @@ $('#form').addEventListener('submit',ev=>{
   if(t==='lift'&&old&&old.data){if(old.data.garmin)data.garmin=old.data.garmin;if(old.data.dur)data.dur=old.data.dur}
   const e={id:old?old.id:newId(),type:t,date:f.date.value||state.day,title:f.title.value.trim(),notes:f.notes.value.trim(),data,created:old?old.created:now,updated:now};
   if(old&&old.source)e.source=old.source;
-  state.day=e.date;closeForm();put(e);
+  state.day=e.date;closeForm();clearDraft();put(e);
 });
 
 /* ---------- events ---------- */
@@ -2075,6 +2150,7 @@ document.addEventListener('click',ev=>{
   const b=ev.target.closest('button');if(!b)return;
   if(b.dataset.day){state.day=b.dataset.day;render();return}
   if(b.dataset.add){$('#chooser').hidden=true;openForm(b.dataset.add);return}
+  if(b.dataset.draft){if(b.dataset.draft==='discard'){clearDraft();render();status('Discarded the unsaved workout.')}else{const d=getDraft();if(d){d.closed=false;restoreDraft(d)}}return}
   if(b.dataset.share){openSticker(b.dataset.share);return}
   if(b.dataset.edit){const e=state.entries.get(b.dataset.edit);if(e)openForm(e.type,e);return}
   if(b.dataset.startroutine){if(location.hash==='#routines'){state.day=ymd(new Date());location.hash='#log'}openForm('lift');useRoutine(b.dataset.startroutine);return}
@@ -2268,7 +2344,7 @@ if(!cfg.apiKey||/PASTE/i.test(cfg.apiKey)){
   $('#authForm').addEventListener('submit',async ev=>{ev.preventDefault();const {e,p}=creds();if(!e||!p)return msg('Enter your email and password.');msg('Signing in…');try{await signInWithEmailAndPassword(auth,e,p);msg('')}catch(err){msg(authErr(err.code))}});
   $('#aCreate').addEventListener('click',async()=>{const {e,p}=creds();if(!e||p.length<6)return msg('Enter your email and a password of 6+ characters.');msg('Creating your account…');try{await createUserWithEmailAndPassword(auth,e,p);msg('')}catch(err){msg(authErr(err.code))}});
   $('#aForgot').addEventListener('click',async()=>{const {e}=creds();if(!e)return msg('Type your email above first.');try{await sendPasswordResetEmail(auth,e);msg('Reset email sent. Check your inbox.')}catch(err){msg(authErr(err.code))}});
-  $('#signOutBtn').addEventListener('click',()=>signOut(auth));
+  $('#signOutBtn').addEventListener('click',()=>{try{localStorage.removeItem(DKEY)}catch(e){}signOut(auth)});
   onAuthStateChanged(auth,u=>{
     if(unsub){unsub();unsub=null}
     state.entries.clear();
@@ -2281,9 +2357,10 @@ if(!cfg.apiKey||/PASTE/i.test(cfg.apiKey)){
     const stuckTimer=setTimeout(()=>{if(state.mode==='connecting')stuck()},9000);
     unsub=onSnapshot(collection(fdb,'users',u.uid,'workouts'),{includeMetadataChanges:true},snap=>{
       clearTimeout(stuckTimer);
-      state.entries.clear();state.custom.clear();state.routines.clear();state.weeknotes.clear();state.aisums.clear();state.health.clear();
-      snap.docs.forEach(d=>{const v=d.data();if(!v||!v.id)return;if(v.type==='exdef'){state.custom.set(nk(v.name),v);return}if(v.type==='routine'){state.routines.set(v.id,v);return}if(v.type==='weeknote'){state.weeknotes.set(v.week,v);return}if(v.type==='aisum'){state.aisums.set(v.week,v);return}if(v.type==='health'){state.health.set(v.date,v);return}state.entries.set(v.id,{...v,data:{...(v.data||{})}})});
+      state.cloudDraft=null;state.entries.clear();state.custom.clear();state.routines.clear();state.weeknotes.clear();state.aisums.clear();state.health.clear();
+      snap.docs.forEach(d=>{const v=d.data();if(!v||!v.id)return;if(v.type==='draft'){state.cloudDraft=v;return}if(v.type==='exdef'){state.custom.set(nk(v.name),v);return}if(v.type==='routine'){state.routines.set(v.id,v);return}if(v.type==='weeknote'){state.weeknotes.set(v.week,v);return}if(v.type==='aisum'){state.aisums.set(v.week,v);return}if(v.type==='health'){state.health.set(v.date,v);return}state.entries.set(v.id,{...v,data:{...(v.data||{})}})});
       state.mode='synced';
+      if(!resumeChecked){resumeChecked=true;setTimeout(maybeResume,60)}
       status(snap.metadata.fromCache?'Offline. Changes save on this device and sync when you’re back online.':snap.metadata.hasPendingWrites?'Saving…':'Synced');
       render();
     },err=>status(err.code==='permission-denied'?'Firebase blocked access. Check your Firestore rules (README step 4).':'Couldn’t load your workouts ('+(err.code||'error')+').',true));

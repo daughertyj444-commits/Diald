@@ -1,5 +1,5 @@
 // Keeps the app opening with no signal. Your workouts themselves are cached by Firebase.
-const VERSION = 'diald-v16';
+const VERSION = 'diald-v17';
 const SHELL = ['./', './index.html', './config.js', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
