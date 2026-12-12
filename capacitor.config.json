@@ -1,0 +1,11 @@
+{
+  "appId": "io.github.daughertyj444.diald",
+  "appName": "Diald",
+  "webDir": "www",
+  "backgroundColor": "#0E0F11",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#0E0F11",
+    "scheme": "Diald"
+  }
+}

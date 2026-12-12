@@ -60,8 +60,38 @@ button:disabled{opacity:.45;cursor:default}
       <div class="row2"><button type="submit" class="save">Sign in</button><button type="button" id="aCreate">Create account</button></div>
       <button type="button" class="link" id="aForgot">Forgot password?</button>
     </form>
+    <p class="legal">By creating an account you agree to how Diald handles your data in the <a href="https://daughertyj444-commits.github.io/Diald/privacy.html" target="_blank" rel="noopener">privacy policy</a>.</p>
   </div>
 </div>
+<style>
+.modal{position:fixed;inset:0;z-index:80;display:grid;place-items:end center;background:rgb(0 0 0/.6);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:12px 12px calc(12px + env(safe-area-inset-bottom))}
+.modal .mbox{width:min(520px,100%);max-height:calc(100vh - 40px);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px 20px 18px}
+.modal h3{font-size:21px;margin:0 0 8px}
+.modal p,.modal li{color:var(--mute);font-size:15px;line-height:1.5}
+.modal ul{margin:6px 0 10px;padding-left:20px}
+.modal .mbtns{display:grid;gap:8px;margin-top:14px}
+.modal .mbtns .primary{background:var(--lift);color:var(--on);border:0;min-height:50px;font-size:16px}
+.modal .mbtns .danger{background:#B4412F;color:#fff;border:0;min-height:50px;font-size:16px}
+.modal .mmsg{min-height:1.4em;color:var(--run);font-size:14px;margin:8px 0 0}
+.legal{margin-top:18px;font-size:13px;color:var(--mute)}.legal a{color:var(--mute)}
+.acct .danger-link{background:none;border:0;color:#D9806C;padding:0;min-height:44px;font-weight:600}
+</style>
+<div class="modal" id="aiConsent" hidden role="dialog" aria-modal="true" aria-labelledby="aiCTitle"><div class="mbox">
+  <h3 id="aiCTitle">Share this week with Google’s AI?</h3>
+  <p>To write your summary, Diald sends this week’s training to <b>Google’s Gemini AI</b> (through Google Firebase). It’s sent only when you tap the button, and it includes:</p>
+  <ul><li>Your workouts this week: types, dates, sets, weights, distances, times and any PRs</li>
+  <li>The notes you wrote on those workouts</li>
+  <li>Watch and Apple Health data for the week, if you have any: sleep, resting heart rate, HRV, steps, stress and Body Battery</li></ul>
+  <p>Your name, email and password are not sent. Google processes the data under its Gemini API terms. You can turn this off at any time in <b>Account and backup</b>. <a href="https://daughertyj444-commits.github.io/Diald/privacy.html" target="_blank" rel="noopener">Privacy policy</a></p>
+  <div class="mbtns"><button type="button" class="primary" id="aiCYes">Allow and write my summary</button><button type="button" id="aiCNo">Not now</button></div>
+</div></div>
+<div class="modal" id="delSheet" hidden role="dialog" aria-modal="true" aria-labelledby="delTitle"><div class="mbox">
+  <h3 id="delTitle">Delete your account?</h3>
+  <p>This permanently deletes your Diald account and everything in it: workouts, routines, trophies, summaries and health data. It can’t be undone. Download a backup first if you want a copy.</p>
+  <label class="fld"><span>Enter your password to confirm</span><input type="password" id="delPass" autocomplete="current-password"></label>
+  <p class="mmsg" id="delMsg" role="status"></p>
+  <div class="mbtns"><button type="button" class="danger" id="delYes">Delete my account permanently</button><button type="button" id="delNo">Cancel</button></div>
+</div></div>
 <div class="wrap" id="app" hidden>
 
 <style>
@@ -156,6 +186,9 @@ button:disabled{opacity:.45;cursor:default}
     <p style="margin-top:12px">Or paste a backup you copied:</p>
     <textarea id="restoreText" aria-label="Paste backup" style="width:100%;min-height:90px;font:13px/1.4 ui-monospace,monospace;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card)"></textarea>
     <div class="imports" style="margin-top:8px"><button class="importbtn hevy" id="restorePaste">Restore pasted backup</button><button class="importbtn" id="signOutBtn">Sign out</button></div>
+    <p style="margin-top:16px" id="aiState"></p>
+    <p style="margin-top:4px"><a href="https://daughertyj444-commits.github.io/Diald/privacy.html" target="_blank" rel="noopener" style="color:var(--mute)">Privacy policy</a></p>
+    <button type="button" class="danger-link" id="delAcct">Delete account</button>
   </details>
 
 </main>
@@ -199,7 +232,7 @@ button:disabled{opacity:.45;cursor:default}
   <div id="wkDaysPane"><div id="weekDays"></div></div>
   <div id="wkSumPane" hidden>
     <section class="sumcard" id="recCard" hidden><h3>Recovery this week</h3><div id="recBody"></div></section>
-    <section class="sumcard"><h3>AI summary</h3><p class="aiout" id="aiOut"></p><div class="aimeta" id="aiMeta"></div><button class="aigo" id="aiGo">Write my summary</button><p class="hint" style="margin-top:8px">Written by Google\u2019s Gemini AI from this week\u2019s workouts, your workout notes and watch data. It can make mistakes.</p></section>
+    <section class="sumcard"><h3>AI summary</h3><p class="aiout" id="aiOut"></p><div class="aimeta" id="aiMeta"></div><button class="aigo" id="aiGo">Write my summary</button><p class="hint" style="margin-top:8px">Written by Google’s Gemini AI from this week\u2019s workouts, your workout notes and watch data, with your permission. It can make mistakes.</p></section>
   </div>
   <div class="copyrow"><button id="copyBtn">Copy week summary</button></div>
   <textarea id="copyText" hidden readonly aria-label="Week summary text"></textarea>
@@ -280,7 +313,14 @@ table.prs{width:100%;border-collapse:collapse}
     <li><b>Sleep and stress:</b> in Garmin Connect, open your profile, then <b>Account → Data Management → Export Your Data</b>. Garmin emails you a zip. Unzip it, then pick the files in <b>DI_CONNECT/DI-Connect-Wellness</b> (they end in <b>sleepData.json</b> and <b>UDSFile.json</b>).</li>
     <li>Or export a <b>Sleep Score</b> or <b>Stress</b> report as CSV from Garmin Connect’s Health Stats.</li></ol>
     <label class="wpick">Choose Garmin files<input type="file" multiple accept=".csv,.json,.fit,.zip" data-wsrc="garmin"></label></section>
-  <section class="wsrc"><h3>Apple Watch</h3>
+  <section class="wsrc hk" id="hkSec" hidden><h3>Apple Health</h3>
+    <p class="gets">Workouts, sleep, resting HR, HRV and steps sync on their own each time you open Diald. Works with Apple Watch, and with Garmin, COROS and other watches once their app shares to Apple Health.</p>
+    <ol><li>Tap the button below and allow the categories you want Diald to read.</li>
+    <li><b>Garmin or COROS?</b> In their app’s settings, open <b>Connected Apps</b> (Garmin) or <b>Third-party apps</b> (COROS) and turn on <b>Apple Health</b>.</li>
+    <li>Garmin’s sleep score, stress and Body Battery don’t go to Apple Health. Import those from Garmin files below.</li></ol>
+    <button class="bigbtn" id="hkGo" type="button">Connect Apple Health</button>
+    <p class="hint" id="hkMsg" style="margin-top:8px"></p></section>
+  <section class="wsrc" id="appleFileSec"><h3>Apple Watch</h3>
     <p class="gets">Workouts, plus sleep, resting HR, HRV and steps. (Apple doesn’t make a sleep score or stress number.)</p>
     <ol><li>On your iPhone, open the <b>Health</b> app and tap your picture in the top right.</li>
     <li>Tap <b>Export All Health Data</b>, then <b>Export</b>. This can take a few minutes.</li>
@@ -719,8 +759,8 @@ a{color:var(--gold)}
 </style>
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
-import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,signOut} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
-import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,memoryLocalCache,clearIndexedDbPersistence,collection,doc,setDoc,deleteDoc,onSnapshot,writeBatch} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
+import {getAuth,initializeAuth,indexedDBLocalPersistence,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,signOut,EmailAuthProvider,reauthenticateWithCredential,deleteUser} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
+import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,memoryLocalCache,clearIndexedDbPersistence,collection,doc,setDoc,deleteDoc,onSnapshot,writeBatch,getDocs} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 {
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -743,9 +783,12 @@ const HYK=['Full simulation','Half simulation','Station work','Compromised runni
 const STATIONS=['SkiErg 1000m','Sled push 50m','Sled pull 50m','Burpee broad jumps 80m','Row 1000m','Farmers carry 200m','Sandbag lunges 100m','Wall balls 100'];
 
 const state={entries:new Map(),custom:new Map(),routines:new Map(),weeknotes:new Map(),aisums:new Map(),health:new Map(),day:ymd(new Date()),mode:'connecting',editing:null};
-let col=null,fdb=null,uidCur=null;
+let col=null,fdb=null,uidCur=null,authRef=null;
 const LS='trainlog.v1';
 const status=(t,err)=>{const s=$('#status');s.textContent=t||'';s.classList.toggle('err',!!err)};
+/* Running inside the iPhone app (Capacitor) rather than a browser */
+const NATIVE=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+if(NATIVE)document.documentElement.classList.add('native');
 function saveLocal(){try{localStorage.setItem(LS,JSON.stringify([...state.entries.values()]))}catch(e){}}
 function loadLocal(){try{JSON.parse(localStorage.getItem(LS)||'[]').forEach(e=>{if(e&&e.id)state.entries.set(e.id,e)})}catch(e){}}
 async function put(e){
@@ -1043,7 +1086,7 @@ function paceFor(t,dist,sec,unit){
 }
 function xtDescribe(e){
   const c=XT[e.type],d=e.data||{},unit=e.type==='swim'?(d.unit||'yd'):c.dist;
-  const parts=[d.dist?(+d.dist).toLocaleString(undefined,{maximumFractionDigits:2})+' '+unit:'',fmt(d.time),paceFor(e.type,d.dist,d.time,unit),d.elev?Math.round(d.elev).toLocaleString()+' ft up':'',d.rounds?d.rounds+' rounds':'',d.hr?d.hr+' bpm avg':'',d.rpe?'RPE '+d.rpe:'',e.source==='garmin'?'from Garmin':''].filter(Boolean);
+  const parts=[d.dist?(+d.dist).toLocaleString(undefined,{maximumFractionDigits:2})+' '+unit:'',fmt(d.time),paceFor(e.type,d.dist,d.time,unit),d.elev?Math.round(d.elev).toLocaleString()+' ft up':'',d.rounds?d.rounds+' rounds':'',d.hr?d.hr+' bpm avg':'',d.rpe?'RPE '+d.rpe:'',e.source==='garmin'?'from Garmin':e.source==='hk'?'from Apple Health':''].filter(Boolean);
   const noun={bike:'ride',swim:'swim',row:'row',yoga:'yoga'}[e.type];
   const head=e.title||(c.sport?(d.kind||c.label):d.kind&&c.kinds&&d.kind!==c.kinds[0]?(noun?d.kind+' '+noun:d.kind):c.label);
   return {head,lines:[],meta:parts.join(' · ')};
@@ -1112,10 +1155,19 @@ async function getModel(name){
   const m=await import('https://www.gstatic.com/firebasejs/13.4.0/firebase-ai.js');
   return m.getGenerativeModel(m.getAI(fbApp,{backend:new m.GoogleAIBackend()}),{model:name});
 }
+/* Apple guideline 5.1.2(i): ask before sending anything to a third-party AI */
+const aiKey=()=>'diald.aiOK.'+(uidCur||'');
+const aiOK=()=>{try{return localStorage.getItem(aiKey())==='1'}catch(e){return false}};
+function aiStateRender(){const p=$('#aiState');if(!p)return;
+  p.innerHTML=aiOK()?'AI summaries: <b>on</b>. This week’s training is sent to Google’s Gemini AI when you tap Write my summary. <button type="button" class="link" id="aiOff" style="background:none;border:0;color:var(--lift);padding:0;min-height:0">Turn off</button>':'AI summaries: <b>off</b>. Diald asks before sending anything to Google’s Gemini AI.';
+  const b=$('#aiOff');if(b)b.addEventListener('click',()=>{try{localStorage.removeItem(aiKey())}catch(e){}aiStateRender()})}
+$('#aiCYes').addEventListener('click',()=>{try{localStorage.setItem(aiKey(),'1')}catch(e){}$('#aiConsent').hidden=true;aiStateRender();writeSummary()});
+$('#aiCNo').addEventListener('click',()=>{$('#aiConsent').hidden=true});
 async function writeSummary(){
   const btn=$('#aiGo'),out=$('#aiOut');
   const f=weekFacts();
   if(!f.count){out.textContent='Log a workout this week first.';return}
+  if(!aiOK()){$('#aiConsent').hidden=false;return}
   btn.disabled=true;btn.textContent='Writing…';out.textContent='';$('#aiMeta').textContent='';
   const prompt='You are a supportive, knowledgeable training coach. Write a weekly training review for this athlete using ONLY the facts below. '+
     'Do not invent numbers, workouts or feelings. Plain text, no markdown symbols like ** or #. 120 to 220 words. Use these short sections, each starting on its own line with the label followed by a colon: '+
@@ -1408,6 +1460,16 @@ function isDupe(w){
   return onDay(w.date).some(e=>e.type===w.type&&s>0&&Math.abs(activeSec(e)-s)<=Math.max(90,s*0.03));
 }
 let wPending=null;
+/* Turn read results into what's new: skip workouts already logged and health days that haven't changed */
+function planImport(out,from){
+  const seen=new Set();
+  const workouts=out.workouts.filter(w=>{if(seen.has(w.id)||isDupe(w))return false;seen.add(w.id);return true});
+  const merges=planStrength(out.strength,from);
+  const hmap={};out.health.forEach(h=>{const cur=hmap[h.date]||{};hmap[h.date]=Object.assign(cur,h)});
+  const health=Object.values(hmap).map(h=>{const old=state.health.get(h.date)||{};const m=Object.assign({},old,h);m.id='health-'+h.date;m.type='health';return m})
+    .filter(h=>{const old=state.health.get(h.date);return !old||['sleep','score','stress','rhr','hrv','bb','steps'].some(k=>h[k]!==old[k])});
+  return {workouts,merges,health};
+}
 async function handleWatchFiles(files,src){
   if(!files.length)return;
   const days={'30':30,'90':90,'365':365,'all':36500}[$('#wRange').value]||90,since=ymd(addDays(new Date(),-days));
@@ -1416,12 +1478,7 @@ async function handleWatchFiles(files,src){
   let out;
   try{out=await readFiles([...files],src,since,read=>{const p=$('#wProg');if(p)p.textContent=Math.min(99,Math.round(read/Math.max(total,1)*100))+'%'})}
   catch(e){$('#wPreview').innerHTML='<div class="preview">'+esc(e.message||'Couldn’t read that file.')+'</div>';return}
-  const seen=new Set();
-  const workouts=out.workouts.filter(w=>{if(seen.has(w.id)||isDupe(w))return false;seen.add(w.id);return true});
-  const merges=planStrength(out.strength);
-  const hmap={};out.health.forEach(h=>{const cur=hmap[h.date]||{};hmap[h.date]=Object.assign(cur,h)});
-  const health=Object.values(hmap).map(h=>{const old=state.health.get(h.date)||{};const m=Object.assign({},old,h);m.id='health-'+h.date;m.type='health';return m})
-    .filter(h=>{const old=state.health.get(h.date);return !old||['sleep','score','stress','rhr','hrv','bb','steps'].some(k=>h[k]!==old[k])});
+  const {workouts,merges,health}=planImport(out);
   wPending={workouts,merges,health};
   const li=s=>'<li>'+esc(s)+'</li>';
   const skipped=out.workouts.length-workouts.length;
@@ -1455,6 +1512,7 @@ function healthAvg(dates){
   return {a,n:hs.length};
 }
 function renderWatch(){
+  hkRender();
   const days=[...Array(14)].map((_,i)=>ymd(addDays(new Date(),-i)));
   const rows=days.map(d=>[d,state.health.get(d)]).filter(r=>r[1]);
   $('#wHealth').innerHTML=rows.length?'<div style="overflow-x:auto;margin:0 -4px"><table class="prs" style="min-width:560px;font-size:14px"><thead><tr><th>Day</th><th class="n">Sleep</th><th class="n">Score</th><th class="n">Stress</th><th class="n">Resting HR</th><th class="n">HRV</th><th class="n">Body Battery</th><th class="n">Steps</th></tr></thead><tbody>'+
@@ -1463,6 +1521,88 @@ function renderWatch(){
 }
 document.querySelectorAll('[data-wsrc]').forEach(inp=>inp.addEventListener('change',ev=>{handleWatchFiles(ev.target.files,ev.target.dataset.wsrc);ev.target.value=''}));
 $('#wGo').addEventListener('click',doWatchImport);
+/* ---------- Apple Health (iPhone app only) ---------- */
+// Reads workouts, sleep, resting HR, HRV and steps through HealthKit. Garmin, COROS and others show up too once they share to Apple Health.
+const HK_READ=['workouts','heartRate','sleep','restingHeartRate','heartRateVariability','steps'];
+const HK_TYPES={running:'run',runningTreadmill:'run',trackAndField:'run',walking:'walk',hiking:'hike',cycling:'bike',handCycling:'bike',bikingStationary:'bike',swimming:'swim',swimmingPool:'swim',swimmingOpenWater:'swim',rowing:'row',rowingMachine:'row',highIntensityIntervalTraining:'hiit',crossTraining:'hiit',mixedCardio:'hiit',bootCamp:'hiit',yoga:'yoga',pilates:'yoga',flexibility:'mobility',cooldown:'mobility',mindAndBody:'mobility',preparationAndRecovery:'mobility',stretching:'mobility'};
+const HK_STRENGTH=/strength|weightlifting|coreTraining|calisthenics/i;
+let hkBusy=false,hkLastRun=0;
+const hkPlugin=()=>{const C=window.Capacitor;if(!NATIVE||!C)return null;try{return C.registerPlugin?C.registerPlugin('Health'):(C.Plugins&&C.Plugins.Health)}catch(e){return null}};
+const hkKey=k=>'diald.hk.'+k+'.'+(uidCur||'');
+const hkGet=k=>{try{return localStorage.getItem(hkKey(k))||''}catch(e){return ''}};
+const hkSet=(k,v)=>{try{localStorage.setItem(hkKey(k),v)}catch(e){}};
+const hkMsg=t=>{const m=$('#hkMsg');if(m)m.textContent=t||''};
+function hkRender(keep){
+  if(!NATIVE)return;
+  const on=hkGet('on')==='1',last=+hkGet('last')||0;
+  $('#hkGo').textContent=hkBusy?'Syncing…':on?'Sync now':'Connect Apple Health';$('#hkGo').disabled=hkBusy||state.mode==='connecting';
+  if(!keep&&!hkBusy&&on&&last)hkMsg('Last synced '+nice(new Date(last))+', '+new Date(last).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'. Diald syncs again each time you open it.');
+}
+async function hkWorkoutHR(H,w){
+  try{const r=await H.readSamples({dataType:'heartRate',startDate:w.startDate,endDate:w.endDate,limit:20000});
+    const v=(r.samples||[]).map(x=>num(x.value)).filter(x=>x>0);
+    return v.length?{hr:Math.round(v.reduce((a,b)=>a+b,0)/v.length),max:Math.round(Math.max(...v))}:{hr:0,max:0}}catch(e){return {hr:0,max:0}}
+}
+async function hkRead(H,since){
+  const startDate=since.toISOString(),endDate=new Date().toISOString(),out={workouts:[],strength:[],health:[],notes:[]};
+  const list=[];let anchor,guard=0;
+  do{const r=await H.queryWorkouts({startDate,endDate,limit:200,ascending:true,anchor});(r.workouts||[]).forEach(w=>list.push(w));anchor=r.anchor}while(anchor&&++guard<25);
+  for(const w of list){
+    const when=new Date(w.startDate);if(isNaN(when))continue;
+    const t=w.workoutType||'other',date=ymd(when),gid=String(w.platformId||hash(w.startDate+'|'+t)).replace(/[^\w-]/g,'');
+    const sec=num(w.duration),{hr,max}=list.length<=150?await hkWorkoutHR(H,w):{hr:0,max:0};
+    if(HK_STRENGTH.test(t)){out.strength.push({gid:'hk'+gid,date,time:Math.round(sec),hr,max,cal:Math.round(num(w.totalEnergyBurned))});continue}
+    let type=HK_TYPES[t]||'sport',kind='';
+    if(type==='sport'){if(t==='other')type='other';else kind=KIND_TITLE(t)}
+    const el=String((w.metadata||{}).HKElevationAscended||'').match(/([\d.]+)\s*(\w*)/);
+    const elevM=el?(el[2]==='cm'?num(el[1])/100:el[2]==='ft'?num(el[1])*0.3048:num(el[1])):0;
+    out.workouts.push(mkWorkout(type,{date,sec,meters:num(w.totalDistance),hr,elevM,kind,src:'hk',gid}));
+  }
+  const days={};const day=d=>days[d]||(days[d]={date:d,src:'apple'});
+  const samples=async t=>{try{return (await H.readSamples({dataType:t,startDate,endDate,limit:20000,ascending:true})).samples||[]}catch(e){return []}};
+  // Sleep: time asleep per night, counted per source so a watch and a phone don't double up
+  const sl={};(await samples('sleep')).forEach(x=>{if(!/asleep|rem|deep|light/.test(x.sleepState||'asleep'))return;const e=new Date(x.endDate);if(isNaN(e))return;
+    const d=ymd(e),sec=(e-new Date(x.startDate))/1000;if(sec>0){const o=sl[d]||(sl[d]={});const k=x.sourceName||'?';o[k]=(o[k]||0)+sec}});
+  Object.entries(sl).forEach(([d,o])=>{day(d).sleep=Math.round(Math.max(...Object.values(o)))});
+  (await samples('restingHeartRate')).forEach(x=>{const v=num(x.value);if(v)day(ymd(new Date(x.startDate))).rhr=Math.round(v)});
+  const hv={};(await samples('heartRateVariability')).forEach(x=>{const v=num(x.value);if(v){const d=ymd(new Date(x.startDate));(hv[d]||(hv[d]=[])).push(v)}});
+  Object.entries(hv).forEach(([d,v])=>{day(d).hrv=Math.round(v.reduce((a,b)=>a+b,0)/v.length)});
+  try{const r=await H.queryAggregated({dataType:'steps',startDate,endDate,bucket:'day',aggregation:'sum'});
+    (r.samples||[]).forEach(x=>{const v=num(x.value);if(v)day(ymd(new Date(x.startDate))).steps=Math.round(v)})}catch(e){}
+  out.health=Object.values(days).filter(h=>h.date>=ymd(since)&&Object.keys(h).length>2);
+  return out;
+}
+async function hkSync(manual){
+  const H=hkPlugin();if(!H||hkBusy||!uidCur||state.mode!=='synced')return;
+  if(!manual&&Date.now()-hkLastRun<10*60*1000)return;
+  hkBusy=true;hkLastRun=Date.now();hkRender();
+  try{
+    const av=await H.isAvailable().catch(()=>({available:true}));
+    if(av&&av.available===false){hkMsg('Apple Health isn’t available on this device.');return}
+    if(manual||hkGet('on')!=='1')await H.requestAuthorization({read:HK_READ});
+    hkSet('on','1');
+    const last=+hkGet('last')||0;
+    const firstDays={'30':30,'90':90,'365':365,'all':3650}[$('#wRange').value]||90;
+    const since=last?addDays(new Date(last),-3):addDays(new Date(),-firstDays);since.setHours(0,0,0,0);
+    if(manual)hkMsg('Reading Apple Health…');
+    const {workouts,merges,health}=planImport(await hkRead(H,since),'Apple Health');
+    const all=workouts.concat(merges.map(m=>m.entry));
+    health.forEach(h=>state.health.set(h.date,h));saveDocs(health);
+    if(all.length)await saveMany(all);
+    hkSet('last',String(Date.now()));
+    const said=(all.length?all.length+' new workout'+(all.length===1?'':'s'):'')+(all.length&&health.length?' and ':'')+(health.length?health.length+' day'+(health.length===1?'':'s')+' of health data':'');
+    if(said)status('Apple Health: added '+said+'.');
+    if(manual)hkMsg(said?'Added '+said+'.':'You’re up to date. Nothing new in Apple Health.');
+    if(!all.length&&health.length)render();
+  }catch(e){
+    hkMsg('Couldn’t read Apple Health ('+String(e&&e.message||e).slice(0,100)+'). Check Settings → Health → Data Access & Devices → Diald and turn the categories on.');
+  }finally{hkBusy=false;hkRender(true)}
+}
+if(NATIVE){
+  $('#hkSec').hidden=false;$('#appleFileSec').hidden=true;
+  $('#hkGo').addEventListener('click',()=>hkSync(true));
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&hkGet('on')==='1')hkSync(false)});
+}
 /* ---------- trophy case: one trophy per milestone track, four tiers each ---------- */
 const TIERS={bronze:{n:'Bronze',c1:'#D59A6A',c2:'#8A5532'},silver:{n:'Silver',c1:'#E3E7EC',c2:'#8D949D'},gold:{n:'Gold',c1:'#F0D59A',c2:'#A9843F'},platinum:{n:'Platinum',c1:'#F1EEF8',c2:'#8C85A6'},diamond:{n:'Diamond',c1:'#E4FBFF',c2:'#3FA6C6'},legend:{n:'Legend',c1:'#3B3E45',c2:'#0B0C0E'}};
 const TIER_KEYS=['bronze','silver','gold','platinum','diamond','legend'];const NT=6;
@@ -1920,11 +2060,11 @@ function describe(e){
   if(e.type==='lift'){
     const lines=(d.ex||[]).map(x=>x.name+(setText(x)?' \u2014 '+setText(x):''));
     const v=volume(e),g=d.garmin||{};
-    const meta=[v?'Volume '+Math.round(v).toLocaleString()+' lb':'',fmt(g.time||d.dur),g.hr?g.hr+' bpm avg'+(g.max?' / '+g.max+' max':''):'',g.cal?g.cal+' cal':'',e.source==='hevy'?'from Hevy':'',g.hr||g.time?'HR from Garmin':''].filter(Boolean);
+    const meta=[v?'Volume '+Math.round(v).toLocaleString()+' lb':'',fmt(g.time||d.dur),g.hr?g.hr+' bpm avg'+(g.max?' / '+g.max+' max':''):'',g.cal?g.cal+' cal':'',e.source==='hevy'?'from Hevy':'',g.hr||g.time?'HR from '+(g.src||'Garmin'):''].filter(Boolean);
     return {head:liftHead(e),lines,meta:meta.join(' · ')};
   }
   if(e.type==='run'){
-    const parts=[d.dist?(+d.dist).toFixed(2)+' mi':'',fmt(d.time),paceOf(+d.dist,d.time),d.hr?d.hr+' bpm avg':'',e.source==='garmin'?'from Garmin':''].filter(Boolean);
+    const parts=[d.dist?(+d.dist).toFixed(2)+' mi':'',fmt(d.time),paceOf(+d.dist,d.time),d.hr?d.hr+' bpm avg':'',e.source==='garmin'?'from Garmin':e.source==='hk'?'from Apple Health':''].filter(Boolean);
     return {head:e.title||(d.kind||'Easy')+' run',lines:[],meta:parts.join(' · ')};
   }
   if(XT[e.type])return xtDescribe(e);
@@ -2249,16 +2389,16 @@ async function previewImport(){
   $('#iGo').disabled=!pending.length||state.mode==='connecting';
 }
 /* Garmin strength sessions: attach HR/time to that day's lift entry, or make a placeholder lift entry */
-function planStrength(list){
+function planStrength(list,from='Garmin'){
   const out=[],used=new Set();
   list.forEach(s=>{
     const lifts=onDay(s.date).filter(e=>e.type==='lift');
     if(lifts.some(e=>e.data&&e.data.garmin&&(e.data.garmin.gid===s.gid||(s.time&&Math.abs(num(e.data.garmin.time)-s.time)<=Math.max(300,s.time*0.1))))||state.entries.has('garmin-'+s.gid))return;
     if(out.some(m=>m.entry.date===s.date&&s.time&&Math.abs(num(m.entry.data.garmin.time)-s.time)<=Math.max(300,s.time*0.1)))return;
-    const g={gid:s.gid,time:s.time,hr:s.hr||'',max:s.max||'',cal:s.cal||''};
+    const g={gid:s.gid,time:s.time,hr:s.hr||'',max:s.max||'',cal:s.cal||''};if(from!=='Garmin')g.src=from;
     const target=lifts.find(e=>!(e.data&&e.data.garmin)&&!used.has(e.id));
     if(target){used.add(target.id);out.push({attach:true,entry:{...target,data:{...target.data,garmin:g}}})}
-    else out.push({attach:false,entry:{id:'garmin-'+s.gid,type:'lift',date:s.date,title:'Strength (Garmin)',notes:'',source:'garmin',data:{ex:[],garmin:g}}});
+    else out.push({attach:false,entry:{id:'garmin-'+s.gid,type:'lift',date:s.date,title:'Strength ('+from+')',notes:'',source:from==='Garmin'?'garmin':'hk',data:{ex:[],garmin:g}}});
   });
   return out;
 }
@@ -2325,7 +2465,7 @@ const authErr=c=>({'auth/invalid-credential':'Wrong email or password.','auth/wr
 if(!cfg.apiKey||/PASTE/i.test(cfg.apiKey)){
   show('gate');$('#gateIntro').textContent='Setup needed: paste your Firebase settings into config.js (README step 2).';$('#authForm').hidden=true;
 }else{
-  const fb=initializeApp(cfg),auth=getAuth(fb);fbApp=fb;
+  const fb=initializeApp(cfg),auth=NATIVE?initializeAuth(fb,{persistence:indexedDBLocalPersistence}):getAuth(fb);fbApp=fb;authRef=auth;
   // Recovery: if a previous open got stuck loading, clear the on-device copy once; if that fails, use cloud-only for this visit.
   let recover='';try{recover=sessionStorage.getItem('diald.recover')||''}catch(e){}
   if(recover==='memory'){fdb=initializeFirestore(fb,{localCache:memoryLocalCache(),ignoreUndefinedProperties:true})}
@@ -2345,6 +2485,26 @@ if(!cfg.apiKey||/PASTE/i.test(cfg.apiKey)){
   $('#aCreate').addEventListener('click',async()=>{const {e,p}=creds();if(!e||p.length<6)return msg('Enter your email and a password of 6+ characters.');msg('Creating your account…');try{await createUserWithEmailAndPassword(auth,e,p);msg('')}catch(err){msg(authErr(err.code))}});
   $('#aForgot').addEventListener('click',async()=>{const {e}=creds();if(!e)return msg('Type your email above first.');try{await sendPasswordResetEmail(auth,e);msg('Reset email sent. Check your inbox.')}catch(err){msg(authErr(err.code))}});
   $('#signOutBtn').addEventListener('click',()=>{try{localStorage.removeItem(DKEY)}catch(e){}signOut(auth)});
+  // Delete account: Apple requires this inside any app that lets people sign up.
+  const delMsg=t=>{$('#delMsg').textContent=t||''};
+  $('#delAcct').addEventListener('click',()=>{$('#delPass').value='';delMsg('');$('#delSheet').hidden=false;setTimeout(()=>$('#delPass').focus(),50)});
+  $('#delNo').addEventListener('click',()=>{$('#delSheet').hidden=true});
+  $('#delYes').addEventListener('click',async()=>{
+    const u=auth.currentUser,pw=$('#delPass').value;if(!u)return;
+    if(!pw)return delMsg('Enter your password.');
+    const btn=$('#delYes');btn.disabled=true;delMsg('Deleting\u2026');
+    try{
+      await reauthenticateWithCredential(u,EmailAuthProvider.credential(u.email,pw));
+      if(unsub){unsub();unsub=null}
+      const snap=await getDocs(collection(fdb,'users',u.uid,'workouts'));
+      for(let i=0;i<snap.docs.length;i+=400){const b=writeBatch(fdb);snap.docs.slice(i,i+400).forEach(d=>b.delete(d.ref));await b.commit()}
+      const uid=u.uid;
+      await deleteUser(u);
+      try{Object.keys(localStorage).filter(k=>k.startsWith('diald.')&&(k.endsWith(uid)||k===DKEY)).forEach(k=>localStorage.removeItem(k))}catch(e){}
+      $('#delSheet').hidden=true;btn.disabled=false;
+      msg('Your account and all of its data were deleted.');
+    }catch(err){btn.disabled=false;delMsg(err&&err.code?authErr(err.code):'Couldn\u2019t delete right now. Check your connection and try again.')}
+  });
   onAuthStateChanged(auth,u=>{
     if(unsub){unsub();unsub=null}
     state.entries.clear();
@@ -2353,6 +2513,7 @@ if(!cfg.apiKey||/PASTE/i.test(cfg.apiKey)){
     const ref=id=>doc(fdb,'users',u.uid,'workouts',id);
     col={doc:id=>({set:v=>setDoc(ref(id),v),delete:()=>deleteDoc(ref(id))})};
     $('#acctEmail').textContent='Signed in as '+(u.email||'you')+'. Your log is private to this account.';
+    aiStateRender();
     state.mode='connecting';status('Loading your workouts…');show('app');render();
     const stuckTimer=setTimeout(()=>{if(state.mode==='connecting')stuck()},9000);
     unsub=onSnapshot(collection(fdb,'users',u.uid,'workouts'),{includeMetadataChanges:true},snap=>{
@@ -2361,12 +2522,13 @@ if(!cfg.apiKey||/PASTE/i.test(cfg.apiKey)){
       snap.docs.forEach(d=>{const v=d.data();if(!v||!v.id)return;if(v.type==='draft'){state.cloudDraft=v;return}if(v.type==='exdef'){state.custom.set(nk(v.name),v);return}if(v.type==='routine'){state.routines.set(v.id,v);return}if(v.type==='weeknote'){state.weeknotes.set(v.week,v);return}if(v.type==='aisum'){state.aisums.set(v.week,v);return}if(v.type==='health'){state.health.set(v.date,v);return}state.entries.set(v.id,{...v,data:{...(v.data||{})}})});
       state.mode='synced';
       if(!resumeChecked){resumeChecked=true;setTimeout(maybeResume,60)}
+      if(NATIVE&&hkGet('on')==='1')setTimeout(()=>hkSync(false),1500);
       status(snap.metadata.fromCache?'Offline. Changes save on this device and sync when you’re back online.':snap.metadata.hasPendingWrites?'Saving…':'Synced');
       render();
     },err=>status(err.code==='permission-denied'?'Firebase blocked access. Check your Firestore rules (README step 4).':'Couldn’t load your workouts ('+(err.code||'error')+').',true));
   });
 }
-if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+if(!NATIVE&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
 }
 </script>
 <style id="diald-motion">

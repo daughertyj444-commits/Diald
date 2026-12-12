@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Diald privacy policy</title>
+<meta name="theme-color" content="#0E0F11">
+<link rel="icon" href="icons/logo.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0E0F11;--card:#15171A;--ink:#EDEBE6;--mute:#8B8D92;--gold:#C9A96E;--line:#24262B}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 Geist,system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:720px;margin:0 auto;padding:calc(32px + env(safe-area-inset-top)) 20px calc(48px + env(safe-area-inset-bottom))}
+.brand{display:flex;align-items:center;gap:10px;color:var(--gold);font-weight:700;font-size:20px;letter-spacing:-.01em;margin-bottom:28px}
+.brand svg{width:34px;height:34px}
+h1{font-size:34px;line-height:1.15;letter-spacing:-.02em;margin:0 0 6px}
+h2{font-size:19px;margin:34px 0 8px;letter-spacing:-.01em}
+p,li{color:#C9C7C2}
+.date{color:var(--mute);margin:0 0 24px}
+.summary{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 20px;margin:0 0 8px}
+.summary li{margin:4px 0}
+a{color:var(--gold)}
+ul{padding-left:20px}
+</style>
+</head>
+<body>
+<main>
+<div class="brand"><svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><defs><linearGradient id="g" x1="10" y1="54" x2="54" y2="10" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#B8955A"/><stop offset="1" stop-color="#D9BE86"/></linearGradient></defs><circle cx="32" cy="32" r="22" stroke="url(#g)" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="115.19 138.23" transform="rotate(-15 32 32)"/><line x1="32" y1="32" x2="42.61" y2="21.39" stroke="url(#g)" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="32" r="4.2" fill="#0E0F11" stroke="url(#g)" stroke-width="3"/></svg>diald</div>
+
+<h1>Privacy policy</h1>
+<p class="date">Effective December 12, 2026</p>
+
+<div class="summary"><ul>
+<li>Your training log is private to your account. Diald doesn’t sell your data, show ads, or track you across other apps and websites.</li>
+<li>Apple Health data is read only after you allow it, and it’s used only to show your own training back to you.</li>
+<li>Nothing is sent to an AI service unless you allow it and tap <b>Write my summary</b>.</li>
+<li>You can delete your account and all of its data inside the app at any time.</li>
+</ul></div>
+
+<h2>Who we are</h2>
+<p>Diald is a workout tracking app for iPhone and the web, built and run by Jacob, an independent developer. In this policy, “Diald”, “we” and “us” mean the app and its developer.</p>
+
+<h2>What Diald collects</h2>
+<ul>
+<li><b>Account details:</b> your email address and password. Passwords are handled by Google Firebase Authentication; we never see them.</li>
+<li><b>Training you enter:</b> workouts, sets, reps, weights, distances, times, routines, custom exercises, notes and weekly summaries.</li>
+<li><b>Health and fitness data you choose to bring in:</b> from Apple Health (on iPhone, only the categories you allow: workouts, heart rate during workouts, sleep, resting heart rate, heart rate variability and steps), or from files you export from Garmin, Apple Health or COROS (which can also include sleep score, stress and Body Battery).</li>
+<li><b>On your device:</b> a copy of your log and any unsaved workout in progress, so the app works offline and doesn’t lose what you’re typing.</li>
+</ul>
+<p>Diald does not collect your location, contacts, photos (a photo you pick for a share sticker stays on your device), advertising identifiers or analytics about how you use the app.</p>
+
+<h2>How it’s used</h2>
+<p>Only to run the app for you: to save and sync your log between your devices, show your history, trophies and stats, and write your weekly review. We don’t use your data for advertising or marketing, we don’t sell it, and we don’t share it with data brokers.</p>
+
+<h2>Apple Health</h2>
+<p>On iPhone, Diald reads from Apple Health only after you tap <b>Connect Apple Health</b> and allow the categories you want. Diald does not write to Apple Health. Data read from Apple Health is stored in your private Diald account (see below) so it appears on your other devices, and it is never used for advertising, sold, or shared with anyone except the service providers listed below that run the app. It is not stored in iCloud. You can stop access at any time in the iPhone <b>Settings</b> app under <b>Health → Data Access &amp; Devices → Diald</b>.</p>
+
+<h2>Where it’s stored</h2>
+<p>Your account and log are stored with <b>Google Firebase</b> (Authentication and Cloud Firestore), which runs on Google’s servers in the United States. Security rules allow only your signed-in account to read or change your data. Data is encrypted in transit and at rest by Google.</p>
+
+<h2>AI weekly review</h2>
+<p>The optional AI summary is written by <b>Google’s Gemini AI</b>, reached through Google Firebase AI Logic. The first time you tap <b>Write my summary</b>, Diald asks for your permission. If you agree, then each time you tap the button Diald sends that week’s training details, the notes you wrote on those workouts, and any watch or Apple Health data for that week (sleep, resting heart rate, HRV, steps, stress, Body Battery). Your name, email and password are not sent. Google processes this to generate the summary under its Gemini API terms. You can turn AI summaries off at any time in <b>Account and backup</b>.</p>
+
+<h2>Service providers</h2>
+<ul>
+<li><b>Google Firebase</b> (Authentication, Cloud Firestore, AI Logic): sign-in, storage and sync, and the AI summary when you ask for it. <a href="https://firebase.google.com/support/privacy" target="_blank" rel="noopener">Firebase privacy information</a></li>
+<li><b>GitHub Pages:</b> hosts the Diald website. Like any web host, it may log basic technical details such as IP addresses.</li>
+<li><b>Google Fonts:</b> provides the fonts the website uses.</li>
+</ul>
+
+<h2>Keeping and deleting your data</h2>
+<p>Your data stays in your account until you delete it. You can delete single workouts at any time, download a full backup from <b>Account and backup</b>, or delete your whole account there with <b>Delete account</b>. Deleting your account permanently removes your login and everything in your log from our database right away. Copies held in Google’s routine backups are removed on Google’s schedule.</p>
+
+<h2>Children</h2>
+<p>Diald isn’t meant for children under 13, and we don’t knowingly collect data from them. If you think a child has created an account, contact us and we’ll delete it.</p>
+
+<h2>Your rights</h2>
+<p>You can see, export, correct and delete your data inside the app. Depending on where you live, you may have more rights over your personal data; contact us and we’ll help.</p>
+
+<h2>Changes</h2>
+<p>If this policy changes, we’ll update this page and its date. For important changes, we’ll also tell you in the app.</p>
+
+<h2>Contact</h2>
+<p>Questions or requests: open an issue at <a href="https://github.com/daughertyj444-commits/Diald/issues" target="_blank" rel="noopener">github.com/daughertyj444-commits/Diald/issues</a>.</p>
+</main>
+</body>
+</html>

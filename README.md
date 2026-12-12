@@ -9,6 +9,9 @@ It takes about 15 minutes, and you don't write any code.
 
 ---
 
+
+**iPhone app:** see [IOS_SETUP.md](IOS_SETUP.md). The website and the App Store app share this same code.
+
 ## Part 1: Firebase (your database)
 
 ### Step 1: Create a project
