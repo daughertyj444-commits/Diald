@@ -188,6 +188,7 @@ button:disabled{opacity:.45;cursor:default}
     <div class="imports" style="margin-top:8px"><button class="importbtn hevy" id="restorePaste">Restore pasted backup</button><button class="importbtn" id="signOutBtn">Sign out</button></div>
     <p style="margin-top:16px" id="aiState"></p>
     <p style="margin-top:4px"><a href="https://daughertyj444-commits.github.io/Diald/privacy.html" target="_blank" rel="noopener" style="color:var(--mute)">Privacy policy</a></p>
+    <button type="button" class="link" id="replayTour" style="background:none;border:0;color:var(--gold);padding:0;min-height:44px;font-weight:600;display:block">Replay the app tour</button>
     <button type="button" class="danger-link" id="delAcct">Delete account</button>
   </details>
 
@@ -583,6 +584,37 @@ table.prs{width:100%;border-collapse:collapse}
   </div>
 </div>
 <div class="sheet" id="tdSheet" hidden><div class="panel" role="dialog" aria-label="Trophy"><header style="justify-content:flex-end"><button type="button" id="tdClose">Close</button></header><div id="tdBody"></div></div></div>
+<style>
+/* First-login tutorial */
+.tour{position:fixed;inset:0;z-index:85;animation:tuFade .3s ease both}
+.tour.out{animation:tuOut .25s ease both}
+.tour-hole{position:fixed;border-radius:16px;box-shadow:0 0 0 200vmax rgba(6,7,9,.84);border:1.5px solid var(--goldline);pointer-events:none;transition:top .5s cubic-bezier(.2,1,.3,1),left .5s cubic-bezier(.2,1,.3,1),width .5s cubic-bezier(.2,1,.3,1),height .5s cubic-bezier(.2,1,.3,1),opacity .3s}
+.tour-hole::after{content:"";position:absolute;inset:-6px;border-radius:20px;border:2px solid var(--gold);opacity:0;animation:tourRing 1.8s .5s ease-out infinite}
+.tour-hole.none{top:50%!important;left:50%!important;width:0!important;height:0!important;border-color:transparent}
+.tour-hole.none::after{display:none}
+.tour-card{position:fixed;left:16px;right:16px;margin:0 auto;max-width:360px;background:rgba(24,26,30,.96);border:1px solid var(--line2);border-radius:20px;padding:18px 18px 14px;box-shadow:0 24px 60px rgba(0,0,0,.55);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);transition:top .5s cubic-bezier(.2,1,.3,1)}
+.tour-card.swap>*{animation:tuUp .4s ease both}
+.tour-card .tc-step{font:500 11px 'Geist Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--gold)}
+.tour-card h3{font-size:21px;letter-spacing:-.01em;margin:6px 0 6px}
+.tour-card p{color:#C9C7C2;font-size:15px;line-height:1.5;margin:0}
+.tour-card .tc-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:16px}
+.tour-card .tc-dots{display:flex;gap:5px;margin-top:14px}
+.tour-card .tc-dots i{width:6px;height:6px;border-radius:3px;background:var(--line2);transition:width .3s,background .3s}
+.tour-card .tc-dots i.on{width:18px;background:var(--gold)}
+.tour-card button{min-height:44px;border-radius:12px;font-size:15px;padding:0 18px;white-space:nowrap}
+.tour-card .tc-foot button{width:auto;flex:none;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+.tour-card .tc-foot .tc-next{min-width:120px}
+.tour-card.center .tc-foot button{width:100%}
+.tour-card .tc-skip{background:none;border:0;color:var(--mute);padding:0 6px}
+.tour-card .tc-next{background:var(--gold);color:#17130b;border:0;font-weight:700}
+.tour-card.center{text-align:center}
+.tour-card.center .tc-logo{width:64px;height:64px;margin:4px auto 6px;display:block;animation:tuMedal .9s cubic-bezier(.18,1.25,.4,1) both}
+.tour-card.center .tc-foot{flex-direction:column-reverse;align-items:stretch;gap:4px}
+.tour-card.center .tc-dots{justify-content:center;margin-top:12px}
+.tour-card.center .tc-next{min-height:50px;font-size:16px}
+@keyframes tourRing{0%{opacity:.7;transform:scale(1)}100%{opacity:0;transform:scale(1.12)}}
+</style>
+<div class="tour" id="tour" hidden role="dialog" aria-modal="true" aria-labelledby="tcTitle"><div class="tour-hole none" id="tourHole"></div><div class="tour-card" id="tourCard"></div></div>
 <div class="tu" id="tUnlock" hidden role="dialog" aria-modal="true" aria-labelledby="tuName" aria-live="polite"><div class="tu-card"><div class="tu-stage" id="tuStage"></div><div class="tu-tag" id="tuTag"></div><h2 id="tuName"></h2><p class="tu-sub" id="tuSub"></p><p class="tu-count" id="tuCount"></p><div class="tu-btns" id="tuBtns"></div></div></div>
 <div class="sheet" id="stkSheet" hidden><div class="panel" role="dialog" aria-labelledby="stkTitle">
 <style>
@@ -814,7 +846,7 @@ const RUNK=['Easy','Tempo','Intervals','Long','Recovery','Race'];
 const HYK=['Full simulation','Half simulation','Station work','Compromised running','Other'];
 const STATIONS=['SkiErg 1000m','Sled push 50m','Sled pull 50m','Burpee broad jumps 80m','Row 1000m','Farmers carry 200m','Sandbag lunges 100m','Wall balls 100'];
 
-const state={entries:new Map(),custom:new Map(),routines:new Map(),weeknotes:new Map(),aisums:new Map(),health:new Map(),day:ymd(new Date()),mode:'connecting',editing:null};
+const state={entries:new Map(),custom:new Map(),routines:new Map(),weeknotes:new Map(),aisums:new Map(),health:new Map(),day:ymd(new Date()),mode:'connecting',editing:null,prefs:null};
 let col=null,fdb=null,uidCur=null,authRef=null;
 const LS='trainlog.v1';
 const status=(t,err)=>{const s=$('#status');s.textContent=t||'';s.classList.toggle('err',!!err)};
@@ -1870,6 +1902,84 @@ $('#prView').addEventListener('click',ev=>{
   if(b.dataset.trophy)openTrophy(b.dataset.trophy);
 });
 $('#tdSheet').addEventListener('click',ev=>{if(ev.target.id==='tdSheet'||ev.target.id==='tdClose'||ev.target.closest('[data-goday]'))$('#tdSheet').hidden=true});
+/* ---------- first-login tutorial ---------- */
+// Shown once per account, to new accounts only (no workouts or routines yet). Replay from Account and backup.
+const TOUR_LOGO='<svg class="tc-logo" viewBox="0 0 64 64" fill="none" aria-hidden="true"><defs><linearGradient id="tcg" x1="10" y1="54" x2="54" y2="10" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#B8955A"/><stop offset="1" stop-color="#D9BE86"/></linearGradient></defs><circle cx="32" cy="32" r="22" stroke="url(#tcg)" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="115.19 138.23" transform="rotate(-15 32 32)"/><line x1="32" y1="32" x2="42.61" y2="21.39" stroke="url(#tcg)" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="32" r="4.2" fill="#0E0F11" stroke="url(#tcg)" stroke-width="3"/></svg>';
+const TOUR=[
+  {hash:'#log',title:'Welcome to Diald',body:'Your lifts, runs, Hyrox and everything else in one log. Here’s a quick tour of the essentials. It takes about 30 seconds.',next:'Start the tour'},
+  {sel:'#addWorkout',hash:'#log',title:'Log a workout',body:'Tap here to log lifts set by set, runs, Hyrox and 10 other workout types. Your last session shows in grey as a guide, and a rest timer runs between sets.'},
+  {sel:'#tabRt',hash:'#routines',title:'Routines',body:'Save any workout as a routine and reuse it in one tap. Assign it to weekdays and it shows up on those days automatically.'},
+  {sel:'#tabWeek',hash:'#week',title:'Weekly review',body:'See your week day by day, with totals for each workout type and an AI summary written from your workout notes.'},
+  {sel:'#tabPrs',hash:'#prs',title:'Trophies',body:'Every lift, race distance and milestone has a trophy with six tiers, from Bronze to Legend. Beat your best to level up.'},
+  {sel:'#tabWatch',hash:'#watch',title:'Watch data',body:()=>NATIVE?'Connect Apple Health and your Apple Watch, Garmin or COROS workouts, sleep and recovery sync in automatically.':'Bring in workouts, sleep and recovery data from Garmin, Apple Watch or COROS.'},
+  {sel:'.acct summary',hash:'#log',title:'Account and backup',body:'Download a backup of your log, sign out, or replay this tour any time from here.'},
+  {hash:'#log',title:'You’re all set',body:'Log your first workout and Diald takes it from there.',next:'Log my first workout',last:true}
+];
+let tourI=0,tourOn=false,tourChecked=false;
+const tourKey=()=>'diald.toured.'+(uidCur||'');
+function tourMarkDone(){
+  try{localStorage.setItem(tourKey(),'1')}catch(e){}
+  const v={id:'prefs',type:'pref',...(state.prefs||{}),toured:true,touredAt:Date.now()};v.id='prefs';v.type='pref';state.prefs=v;
+  if(col)col.doc('prefs').set(v).catch(()=>{});
+}
+function maybeTour(){
+  if(tourOn)return;
+  let done=false;try{done=localStorage.getItem(tourKey())==='1'}catch(e){}
+  if(done||(state.prefs&&state.prefs.toured))return;
+  if(state.entries.size||state.routines.size){tourMarkDone();return}   // existing user: never interrupt
+  if(!$('#sheet').hidden||!$('#tUnlock').hidden)return;
+  startTour();
+}
+function startTour(){tourI=0;tourOn=true;$('#tour').hidden=false;$('#tour').classList.remove('out');tourShow()}
+function tourEnd(openAdd){
+  if(!tourOn)return;tourOn=false;tourMarkDone();
+  const t=$('#tour');t.classList.add('out');
+  setTimeout(()=>{t.hidden=true;t.classList.remove('out');if(openAdd)$('#addWorkout').click()},240);
+}
+function tourPlace(){
+  if(!tourOn)return;
+  const s=TOUR[tourI],hole=$('#tourHole'),card=$('#tourCard');
+  const el=s.sel&&document.querySelector(s.sel);
+  const vh=window.innerHeight,ch=card.offsetHeight;
+  if(!el){hole.classList.add('none');card.style.top=Math.max(16,(vh-ch)/2)+'px';return}
+  const r=el.getBoundingClientRect(),pad=6;
+  hole.classList.remove('none');
+  Object.assign(hole.style,{top:(r.top-pad)+'px',left:(r.left-pad)+'px',width:(r.width+pad*2)+'px',height:(r.height+pad*2)+'px'});
+  const below=r.top+r.height/2<vh/2;
+  let top=below?r.bottom+pad+16:r.top-pad-16-ch;
+  top=Math.min(Math.max(16,top),vh-ch-16);
+  card.style.top=top+'px';
+}
+function tourShow(){
+  const s=TOUR[tourI],card=$('#tourCard'),n=TOUR.length,center=!s.sel;
+  if(s.hash&&location.hash!==s.hash)location.hash=s.hash;
+  const body=typeof s.body==='function'?s.body():s.body;
+  card.className='tour-card'+(center?' center':'');
+  card.innerHTML=(center&&tourI===0?TOUR_LOGO:'')+(center?'':'<div class="tc-step">'+tourI+' of '+(n-2)+'</div>')+
+    '<h3 id="tcTitle">'+esc(s.title)+'</h3><p>'+esc(body)+'</p>'+
+    '<div class="tc-dots">'+TOUR.map((_,k)=>'<i'+(k===tourI?' class="on"':'')+'></i>').join('')+'</div><div class="tc-foot">'+
+    (s.last?'<button type="button" class="tc-skip" data-tour="done">Explore on my own</button>':'<button type="button" class="tc-skip" data-tour="skip">Skip tour</button>')+
+    '<button type="button" class="tc-next" data-tour="'+(s.last?'add':'next')+'">'+esc(s.next||'Next')+'</button></div>';
+  void card.offsetWidth;card.classList.add('swap');
+  // let the tab switch and render, then scroll the target into view and spotlight it
+  setTimeout(()=>{
+    const el=s.sel&&document.querySelector(s.sel);
+    if(el){const r=el.getBoundingClientRect();if(r.top<70||r.bottom>window.innerHeight-200)el.scrollIntoView({block:'center'})}
+    else window.scrollTo(0,0);
+    tourPlace();const b=card.querySelector('.tc-next');b&&b.focus({preventScroll:true});
+  },80);
+}
+$('#tour').addEventListener('click',ev=>{
+  const b=ev.target.closest('[data-tour]');if(!b)return;
+  const a=b.dataset.tour;
+  if(a==='next'){tourI=Math.min(tourI+1,TOUR.length-1);tourShow();return}
+  if(a==='add')return tourEnd(true);
+  tourEnd(false);
+});
+$('#replayTour').addEventListener('click',()=>{$('.acct').open=false;startTour()});
+document.addEventListener('keydown',ev=>{if(!tourOn)return;if(ev.key==='Escape')tourEnd(false);if(ev.key==='ArrowRight'&&!TOUR[tourI].last){tourI++;tourShow()}});
+window.addEventListener('resize',()=>tourOn&&tourPlace());
+window.addEventListener('scroll',()=>tourOn&&tourPlace(),{passive:true});
 /* ---------- share stickers ---------- */
 let stk={e:null,fmt:'stack',theme:'white',photo:null,cv:null,blob:null,name:''};
 const STK_FMTS=[['stack','Stack'],['bar','Bar'],['dial','Dial'],['list','Details']];
@@ -2582,7 +2692,7 @@ if(!cfg.apiKey||/PASTE/i.test(cfg.apiKey)){
     if(unsub){unsub();unsub=null}
     state.entries.clear();
     if(!u){col=null;uidCur=null;state.mode='connecting';show('gate');return}
-    uidCur=u.uid;
+    uidCur=u.uid;tourChecked=false;
     const ref=id=>doc(fdb,'users',u.uid,'workouts',id);
     col={doc:id=>({set:v=>setDoc(ref(id),v),delete:()=>deleteDoc(ref(id))})};
     $('#acctEmail').textContent='Signed in as '+(u.email||'you')+'. Your log is private to this account.';
@@ -2591,11 +2701,12 @@ if(!cfg.apiKey||/PASTE/i.test(cfg.apiKey)){
     const stuckTimer=setTimeout(()=>{if(state.mode==='connecting')stuck()},9000);
     unsub=onSnapshot(collection(fdb,'users',u.uid,'workouts'),{includeMetadataChanges:true},snap=>{
       clearTimeout(stuckTimer);
-      state.cloudDraft=null;state.entries.clear();state.custom.clear();state.routines.clear();state.weeknotes.clear();state.aisums.clear();state.health.clear();
-      snap.docs.forEach(d=>{const v=d.data();if(!v||!v.id)return;if(v.type==='draft'){state.cloudDraft=v;return}if(v.type==='exdef'){state.custom.set(nk(v.name),v);return}if(v.type==='routine'){state.routines.set(v.id,v);return}if(v.type==='weeknote'){state.weeknotes.set(v.week,v);return}if(v.type==='aisum'){state.aisums.set(v.week,v);return}if(v.type==='health'){state.health.set(v.date,v);return}state.entries.set(v.id,{...v,data:{...(v.data||{})}})});
+      state.cloudDraft=null;state.prefs=null;state.entries.clear();state.custom.clear();state.routines.clear();state.weeknotes.clear();state.aisums.clear();state.health.clear();
+      snap.docs.forEach(d=>{const v=d.data();if(!v||!v.id)return;if(v.type==='pref'){state.prefs=v;return}if(v.type==='draft'){state.cloudDraft=v;return}if(v.type==='exdef'){state.custom.set(nk(v.name),v);return}if(v.type==='routine'){state.routines.set(v.id,v);return}if(v.type==='weeknote'){state.weeknotes.set(v.week,v);return}if(v.type==='aisum'){state.aisums.set(v.week,v);return}if(v.type==='health'){state.health.set(v.date,v);return}state.entries.set(v.id,{...v,data:{...(v.data||{})}})});
       state.mode='synced';
       if(!resumeChecked){resumeChecked=true;setTimeout(maybeResume,60)}
       if(NATIVE&&hkGet('on')==='1')setTimeout(()=>hkSync(false),1500);
+      if(!tourChecked&&!snap.metadata.fromCache){tourChecked=true;setTimeout(maybeTour,500)}
       status(snap.metadata.fromCache?'Offline. Changes save on this device and sync when you’re back online.':snap.metadata.hasPendingWrites?'Saving…':'Synced');
       render();
     },err=>status(err.code==='permission-denied'?'Firebase blocked access. Check your Firestore rules (README step 4).':'Couldn’t load your workouts ('+(err.code||'error')+').',true));
