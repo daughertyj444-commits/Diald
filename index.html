@@ -414,6 +414,38 @@ table.prs{width:100%;border-collapse:collapse}
 .ttoast b{font-size:16px}
 .ttoast.show{animation:drop .5s cubic-bezier(.2,1.2,.4,1)}
 @keyframes drop{from{transform:translate(-50%,-30px);opacity:0}}
+/* Trophy unlock celebration */
+.tu{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:24px 20px calc(24px + env(safe-area-inset-bottom));background:radial-gradient(circle at 50% 38%,rgb(var(--tuRGB)/.16),rgba(8,9,11,.86) 60%);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);animation:tuFade .35s ease both;overflow:hidden}
+.tu.out{animation:tuOut .25s ease both}
+.tu-card{position:relative;width:min(360px,100%);text-align:center}
+.tu-stage{position:relative;height:230px;display:grid;place-items:center;margin-bottom:6px}
+.tu-rays{position:absolute;left:50%;top:50%;width:420px;height:420px;margin:-210px 0 0 -210px;border-radius:50%;background:repeating-conic-gradient(from 0deg,rgb(var(--tuRGB)/.22) 0 7deg,transparent 7deg 22deg);-webkit-mask:radial-gradient(circle,#000 18%,transparent 66%);mask:radial-gradient(circle,#000 18%,transparent 66%);animation:tuRaysIn .8s .15s cubic-bezier(.2,1,.3,1) both,tuSpin 18s linear infinite}
+.tu-glow{position:absolute;left:50%;top:50%;width:220px;height:220px;margin:-110px 0 0 -110px;border-radius:50%;background:radial-gradient(circle,rgb(var(--tuRGB)/.55),transparent 65%);filter:blur(6px);animation:tuPulse 2.4s .9s ease-in-out infinite}
+.tu-medal{position:relative;perspective:700px}
+.tu-medal svg{width:156px;height:156px;display:block;filter:drop-shadow(0 18px 34px rgba(0,0,0,.65));animation:tuMedal 1s cubic-bezier(.18,1.25,.4,1) both,tuBob 3.2s 1.1s ease-in-out infinite}
+.tu-shine{position:absolute;inset:0;border-radius:50%;overflow:hidden;pointer-events:none;-webkit-mask:radial-gradient(circle,#000 62%,transparent 64%);mask:radial-gradient(circle,#000 62%,transparent 64%)}
+.tu-shine::after{content:"";position:absolute;top:-20%;bottom:-20%;width:40%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-12deg);opacity:0;animation:tuShine 1.1s .95s ease both}
+.tu-spark{position:absolute;left:50%;top:50%;width:7px;height:7px;margin:-3.5px;border-radius:2px;background:var(--c);opacity:0;animation:tuSpark 1s var(--dl) cubic-bezier(.15,.8,.3,1) both}
+.tu-tag{font:600 12px 'Geist Mono',monospace;letter-spacing:.16em;text-transform:uppercase;color:rgb(var(--tuRGB));animation:tuUp .5s .55s ease both}
+.tu h2{font-size:30px;line-height:1.15;letter-spacing:-.02em;margin:8px 0 6px;animation:tuUp .5s .65s ease both}
+.tu-sub{color:var(--mute);font-size:15px;margin:0 0 4px;animation:tuUp .5s .75s ease both}
+.tu-count{font:500 12px 'Geist Mono',monospace;color:var(--mute);letter-spacing:.06em;margin:10px 0 0;min-height:1em;animation:tuUp .5s .8s ease both}
+.tu-btns{display:grid;gap:8px;margin-top:20px;animation:tuUp .5s .85s ease both}
+.tu-btns button{min-height:50px;border-radius:14px;font-size:16px}
+.tu-btns .primary{background:var(--gold);color:#17130b;border:0;font-weight:700}
+.tu-btns .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tu-btns .ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+@keyframes tuFade{from{opacity:0}}
+@keyframes tuOut{to{opacity:0;transform:scale(1.03)}}
+@keyframes tuRaysIn{from{transform:scale(.3);opacity:0}}
+@keyframes tuSpin{to{rotate:360deg}}
+@keyframes tuPulse{50%{transform:scale(1.15);opacity:.75}}
+@keyframes tuMedal{0%{transform:scale(.15) rotateY(-540deg);opacity:0}60%{transform:scale(1.14) rotateY(10deg);opacity:1}80%{transform:scale(.96) rotateY(-4deg)}100%{transform:none}}
+@keyframes tuBob{50%{transform:translateY(-6px)}}
+@keyframes tuShine{0%{left:-60%;opacity:1}100%{left:120%;opacity:1}}
+@keyframes tuSpark{0%{opacity:1;transform:translate(0,0) rotate(0) scale(1)}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(var(--r)) scale(.4)}}
+@keyframes tuUp{from{opacity:0;transform:translateY(10px)}}
+
 </style>
   <div class="seg seg2" role="group" aria-label="Trophies or records"><button data-prtab="trophies" aria-pressed="true">Trophy case</button><button data-prtab="records" aria-pressed="false">Records</button></div>
   <div id="tcPane">
@@ -551,7 +583,7 @@ table.prs{width:100%;border-collapse:collapse}
   </div>
 </div>
 <div class="sheet" id="tdSheet" hidden><div class="panel" role="dialog" aria-label="Trophy"><header style="justify-content:flex-end"><button type="button" id="tdClose">Close</button></header><div id="tdBody"></div></div></div>
-<button class="ttoast" id="tToast" hidden aria-live="polite"></button>
+<div class="tu" id="tUnlock" hidden role="dialog" aria-modal="true" aria-labelledby="tuName" aria-live="polite"><div class="tu-card"><div class="tu-stage" id="tuStage"></div><div class="tu-tag" id="tuTag"></div><h2 id="tuName"></h2><p class="tu-sub" id="tuSub"></p><p class="tu-count" id="tuCount"></p><div class="tu-btns" id="tuBtns"></div></div></div>
 <div class="sheet" id="stkSheet" hidden><div class="panel" role="dialog" aria-labelledby="stkTitle">
 <style>
 .stk-prev{display:grid;place-items:center;min-height:240px;max-height:52vh;padding:18px;border-radius:16px;border:1px solid var(--line);background:conic-gradient(#202226 25%,#17191c 0 50%,#202226 0 75%,#17191c 0) 0 0/22px 22px;overflow:hidden}
@@ -1781,15 +1813,56 @@ function openTrophy(id){
       :'<p class="hint">Log this lift once and its tiers are set from your first working weight.</p>')+'</div>';
   $('#tdSheet').hidden=false;
 }
-let toastTimer=null;
+/* Trophy unlock celebration: shows the first new trophy, lets you step through the rest or skip them all */
+let tuQueue=[],tuSeen=0,tuTotal=0;
+const hexRGB=h=>{const n=parseInt(h.slice(1),16);return (n>>16&255)+' '+(n>>8&255)+' '+(n&255)};
 function toastTrophy(list){
-  const {l,i}=list[0],el=$('#tToast');
-  el.innerHTML=medal(l,'t',i+1)+'<span><small>'+TIERS[TIER_KEYS[i]].n+' unlocked'+(list.length>1?' (+'+(list.length-1)+' more)':'')+'</small><b>'+esc(l.name)+'</b></span>';
-  el.dataset.trophy=l.id;el.hidden=false;el.classList.remove('show');void el.offsetWidth;el.classList.add('show');
-  try{navigator.vibrate&&navigator.vibrate(40)}catch(e){}
-  clearTimeout(toastTimer);toastTimer=setTimeout(()=>{el.hidden=true},5200);
+  // One celebration per trophy: if a lift jumps several tiers at once, show only the highest
+  const best={};list.forEach(x=>{if(!best[x.l.id]||x.i>best[x.l.id].i)best[x.l.id]=x});
+  const add=Object.values(best).sort((a,b)=>b.i-a.i);
+  const open=!$('#tUnlock').hidden;
+  if(open){add.forEach(x=>{const k=tuQueue.findIndex(q=>q.l.id===x.l.id);if(k>=0)tuQueue[k]=x;else tuQueue.push(x)});tuTotal=tuSeen+tuQueue.length;tuButtons();return}
+  tuQueue=add;tuSeen=0;tuTotal=add.length;tuNext();
 }
-$('#tToast').addEventListener('click',()=>{const id=$('#tToast').dataset.trophy;$('#tToast').hidden=true;if(location.hash!=='#prs')location.hash='#prs';setTimeout(()=>openTrophy(id),60)});
+function tuButtons(){
+  const left=tuQueue.length;
+  $('#tuCount').textContent=tuTotal>1?tuSeen+' of '+tuTotal+' new trophies':'';
+  $('#tuBtns').innerHTML='<button type="button" class="primary" data-tu="view">View trophy</button>'+
+    (left?'<div class="row"><button type="button" class="ghost" data-tu="next">Next ('+left+' more)</button><button type="button" class="ghost" data-tu="skip">Skip all</button></div>':'<button type="button" class="ghost" data-tu="done">Done</button>');
+}
+function tuNext(){
+  const x=tuQueue.shift();if(!x)return tuClose();
+  tuSeen++;
+  const {l,i}=x,tk=TIER_KEYS[i],tr=TIERS[tk],el=$('#tUnlock');
+  const col=tk==='legend'?'#D9BE86':tk==='silver'||tk==='platinum'?'#E3E7EC':tr.c1;
+  el.style.setProperty('--tuRGB',hexRGB(col));
+  el.dataset.trophy=l.id;
+  const sparks=Array.from({length:22},(_,k)=>{const a=(k/22)*Math.PI*2+Math.random()*.3,d=95+Math.random()*80;
+    return '<i class="tu-spark" style="--x:'+Math.round(Math.cos(a)*d)+'px;--y:'+Math.round(Math.sin(a)*d)+'px;--r:'+Math.round(Math.random()*540-270)+'deg;--dl:'+(.32+Math.random()*.15).toFixed(2)+'s;--c:'+(k%3?col:tr.c2)+'"></i>'}).join('');
+  $('#tuStage').innerHTML='<div class="tu-rays"></div><div class="tu-glow"></div>'+sparks+'<div class="tu-medal">'+medal(l,'tu'+tuSeen,i+1)+'<div class="tu-shine"></div></div>';
+  $('#tuTag').textContent=tr.n+' unlocked';
+  $('#tuName').textContent=l.name;
+  $('#tuSub').textContent=l.tiers?fmtTier(l,l.levels[i].target):(l.desc||'');
+  tuButtons();
+  // restart the entrance animations for each trophy
+  el.hidden=false;el.classList.remove('out');
+  el.querySelectorAll('.tu-tag,h2,.tu-sub,.tu-count,.tu-btns').forEach(n=>{n.style.animation='none';void n.offsetWidth;n.style.animation=''});
+  try{navigator.vibrate&&navigator.vibrate([30,60,40])}catch(e){}
+  setTimeout(()=>{const b=el.querySelector('[data-tu]');b&&b.focus({preventScroll:true})},900);
+}
+function tuClose(){
+  const el=$('#tUnlock');if(el.hidden)return;
+  tuQueue=[];el.classList.add('out');setTimeout(()=>{el.hidden=true;el.classList.remove('out');$('#tuStage').innerHTML=''},240);
+}
+$('#tUnlock').addEventListener('click',ev=>{
+  const b=ev.target.closest('[data-tu]');
+  if(!b){if(ev.target.id==='tUnlock')tuClose();return}
+  const a=b.dataset.tu;
+  if(a==='next')return tuNext();
+  if(a==='view'){const id=$('#tUnlock').dataset.trophy;tuClose();if(location.hash!=='#prs')location.hash='#prs';setTimeout(()=>openTrophy(id),300);return}
+  tuClose();
+});
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!$('#tUnlock').hidden)tuClose()});
 $('#prView').addEventListener('click',ev=>{
   const b=ev.target.closest('button');if(!b)return;
   if(b.dataset.tcat){tcat=b.dataset.tcat;renderTrophies();return}
