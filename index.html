@@ -637,7 +637,8 @@ table.prs{width:100%;border-collapse:collapse}
 <div class="fld"><span>Style</span><div id="stkFmts"></div></div>
 <div class="fld"><span>Color</span><div id="stkThemes"></div></div>
 <div class="stk-btns"><button type="button" class="save" id="stkShare">Share or save sticker</button>
-<label class="stk-photo">Put it on a photo<input type="file" accept="image/*" id="stkPhoto"></label>
+<label class="stk-photo">Put it on a photo or video<input type="file" accept="image/*,video/*" id="stkPhoto"></label>
+<button type="button" id="stkCancel" hidden>Cancel</button>
 <button type="button" id="stkClearPhoto" hidden>Back to transparent sticker</button></div>
 <p class="hint" style="margin-top:10px">Stickers are transparent PNGs. In Instagram, TikTok or CapCut, start with your photo or video, then add the sticker on top. Or put it on a photo here for a ready-to-post story image.</p>
 </div></div>
@@ -1981,7 +1982,7 @@ document.addEventListener('keydown',ev=>{if(!tourOn)return;if(ev.key==='Escape')
 window.addEventListener('resize',()=>tourOn&&tourPlace());
 window.addEventListener('scroll',()=>tourOn&&tourPlace(),{passive:true});
 /* ---------- share stickers ---------- */
-let stk={e:null,fmt:'stack',theme:'white',photo:null,cv:null,blob:null,name:''};
+let stk={e:null,fmt:'stack',theme:'white',photo:null,video:null,vout:null,rec:null,raf:0,sticker:null,cv:null,blob:null,name:''};
 const STK_FMTS=[['stack','Stack'],['bar','Bar'],['dial','Dial'],['list','Details']];
 const STK_THEMES=[['white','White'],['black','Black'],['gold','Gold']];
 function stickerData(e){
@@ -2065,46 +2066,120 @@ function renderSticker(e,fmtKey,theme){
   }
   return cv;
 }
-function compositePhoto(img,sticker,fmtKey){
-  const W=1080,H=1920,cv=document.createElement('canvas'),ctx=cv.getContext('2d');cv.width=W;cv.height=H;
-  const s=Math.max(W/img.width,H/img.height),iw=img.width*s,ih=img.height*s;ctx.drawImage(img,(W-iw)/2,(H-ih)/2,iw,ih);
+function drawComposite(ctx,src,srcW,srcH,sticker,fmtKey){
+  const W=1080,H=1920;
+  const s=Math.max(W/srcW,H/srcH),iw=srcW*s,ih=srcH*s;ctx.drawImage(src,(W-iw)/2,(H-ih)/2,iw,ih);
   const g=ctx.createLinearGradient(0,H*.45,0,H);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.55)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
   const maxW=fmtKey==='dial'?760:fmtKey==='bar'?980:860,sc=Math.min(maxW/sticker.width,(H*.62)/sticker.height),sw=sticker.width*sc,sh=sticker.height*sc;
-  ctx.drawImage(sticker,(W-sw)/2,H-sh-140,sw,sh);return cv;
+  ctx.drawImage(sticker,(W-sw)/2,H-sh-140,sw,sh);
+}
+function compositePhoto(img,sticker,fmtKey){
+  const cv=document.createElement('canvas');cv.width=1080;cv.height=1920;drawComposite(cv.getContext('2d'),img,img.width,img.height,sticker,fmtKey);return cv;
+}
+/* ---------- sticker over a video ---------- */
+// Plays the video onto a 1080x1920 canvas with the sticker on top and records it (with the original sound) into a new video file.
+const STK_MAX_SEC=60;
+function stkVideoType(){
+  if(typeof MediaRecorder==='undefined')return '';
+  return ['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1,mp4a.40.2','video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>{try{return MediaRecorder.isTypeSupported(t)}catch(e){return false}})||'';
+}
+function stkStopPreview(){if(stk.raf)cancelAnimationFrame(stk.raf);stk.raf=0;if(stk.video&&stk.video.el)try{stk.video.el.pause()}catch(e){}}
+function stkClearVideo(){stkCancelExport();stkStopPreview();if(stk.video){try{URL.revokeObjectURL(stk.video.url)}catch(e){}}stk.video=null;stk.vout=null}
+function stkPreviewLoop(){
+  const v=stk.video&&stk.video.el,cv=stk.cv;if(!v||!cv||!stk.sticker)return;
+  const ctx=cv.getContext('2d');
+  const tick=()=>{if(!stk.video||stk.cv!==cv)return;if(v.readyState>=2)drawComposite(ctx,v,v.videoWidth,v.videoHeight,stk.sticker,stk.fmt);stk.raf=requestAnimationFrame(tick)};
+  v.play().catch(()=>{});tick();
+}
+function stkLoadVideo(f){
+  if(!stkVideoType()){status('This browser can’t make videos. Try Safari on iPhone or Chrome.',true);return}
+  stkClearVideo();stk.photo=null;
+  const url=URL.createObjectURL(f),v=document.createElement('video');
+  v.muted=true;v.playsInline=true;v.setAttribute('playsinline','');v.loop=true;v.preload='auto';v.src=url;
+  v.onloadeddata=()=>{stk.video={url,el:v,dur:v.duration,name:f.name};stkRender()};
+  v.onerror=()=>{URL.revokeObjectURL(url);status('Couldn’t open that video. Try one recorded on your phone (MP4 or MOV).',true)};
+  v.load();
+}
+function stkCancelExport(){const x=stk.rec;if(!x)return;x.cancelled=true;try{x.mr.state!=='inactive'&&x.mr.stop()}catch(e){}}
+async function stkExportVideo(){
+  if(!stk.video||stk.rec)return;
+  const type=stkVideoType(),ext=type.includes('mp4')?'mp4':'webm';
+  const v=document.createElement('video');v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';v.src=stk.video.url;v.muted=false;
+  const cv=document.createElement('canvas');cv.width=1080;cv.height=1920;const ctx=cv.getContext('2d');
+  const stream=cv.captureStream(30);
+  // original sound: route the video's audio into the recording only, not the speakers
+  let ac=null;try{ac=new (window.AudioContext||window.webkitAudioContext)();const dest=ac.createMediaStreamDestination();ac.createMediaElementSource(v).connect(dest);dest.stream.getAudioTracks().forEach(t=>stream.addTrack(t));await ac.resume()}catch(e){ac=null;v.muted=true}
+  let mr;try{mr=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:8e6,audioBitsPerSecond:128e3})}catch(e){mr=new MediaRecorder(stream)}
+  const chunks=[],x=stk.rec={mr,cancelled:false},btn=$('#stkShare'),end=Math.min(stk.video.dur||STK_MAX_SEC,STK_MAX_SEC);
+  mr.ondataavailable=ev=>{if(ev.data&&ev.data.size)chunks.push(ev.data)};
+  const done=new Promise(r=>{mr.onstop=r});
+  $('#stkCancel').hidden=false;btn.disabled=true;
+  let raf=0;const draw=()=>{if(v.readyState>=2)drawComposite(ctx,v,v.videoWidth,v.videoHeight,stk.sticker,stk.fmt);
+    btn.textContent='Making your video… '+Math.min(99,Math.round(v.currentTime/end*100))+'%';
+    if(v.currentTime>=end||v.ended){if(mr.state!=='inactive')mr.stop();return}
+    raf=requestAnimationFrame(draw)};
+  try{
+    await new Promise((res,rej)=>{v.onloadeddata=res;v.onerror=rej;v.load()});
+    drawComposite(ctx,v,v.videoWidth,v.videoHeight,stk.sticker,stk.fmt);
+    mr.start(1000);await v.play();draw();
+    v.onended=()=>{if(mr.state!=='inactive')mr.stop()};
+    await done;
+  }catch(e){x.cancelled=x.cancelled||'error'}
+  cancelAnimationFrame(raf);try{v.pause();v.removeAttribute('src');v.load()}catch(e){}
+  stream.getTracks().forEach(t=>t.stop());if(ac)ac.close().catch(()=>{});
+  stk.rec=null;$('#stkCancel').hidden=true;btn.disabled=false;
+  if(x.cancelled){stkLabel();if(x.cancelled==='error')status('Couldn’t make the video. Try a shorter clip.',true);return}
+  const blob=new Blob(chunks,{type:(mr.mimeType||type).split(';')[0]});
+  stk.vout={blob,name:'diald-'+stk.e.date+'-'+stk.e.type+'.'+ext};
+  stkLabel();
+  status('Video ready. Tap Share or save video.');
+}
+function stkLabel(){
+  const b=$('#stkShare');
+  b.textContent=stk.video?(stk.vout?'Share or save video':'Make video'+(stk.video.dur>STK_MAX_SEC?' (first 60 sec)':'')):stk.photo?'Share or save photo':'Share or save sticker';
+  $('#stkClearPhoto').hidden=!(stk.photo||stk.video);
 }
 async function stkRender(){
   if(!stk.e)return;
   try{await Promise.all(['700 100px Geist','600 40px Geist','500 24px "Geist Mono"'].map(f=>document.fonts.load(f)))}catch(e){}
-  const sticker=renderSticker(stk.e,stk.fmt,stk.theme);
-  stk.cv=stk.photo?compositePhoto(stk.photo,sticker,stk.fmt):sticker;
+  const sticker=renderSticker(stk.e,stk.fmt,stk.theme);stk.sticker=sticker;
+  stkStopPreview();stk.vout=null;
+  if(stk.video){stk.cv=document.createElement('canvas');stk.cv.width=1080;stk.cv.height=1920}
+  else stk.cv=stk.photo?compositePhoto(stk.photo,sticker,stk.fmt):sticker;
   const type=stk.photo?'image/jpeg':'image/png';
   stk.name='diald-'+stk.e.date+'-'+stk.e.type+(stk.photo?'.jpg':'.png');
-  const prev=$('#stkPrev');prev.innerHTML='';prev.className='stk-prev'+(stk.photo?' photo':'')+(stk.theme==='black'&&!stk.photo?' light':'');
+  const prev=$('#stkPrev');prev.innerHTML='';prev.className='stk-prev'+(stk.photo||stk.video?' photo':'')+(stk.theme==='black'&&!stk.photo&&!stk.video?' light':'');
   stk.cv.setAttribute('aria-label','Sticker preview');prev.appendChild(stk.cv);
-  stk.blob=null;stk.cv.toBlob(b=>{stk.blob=b},type,.92);
+  stk.blob=null;if(stk.video)stkPreviewLoop();else stk.cv.toBlob(b=>{stk.blob=b},type,.92);
   $('#stkFmts').innerHTML=STK_FMTS.filter(f=>f[0]!=='list'||stickerData(stk.e).lines.length).map(([k,n])=>'<button type="button" data-sfmt="'+k+'" aria-pressed="'+(k===stk.fmt)+'">'+n+'</button>').join('');
   $('#stkThemes').innerHTML=STK_THEMES.map(([k,n])=>'<button type="button" data-stheme="'+k+'" aria-pressed="'+(k===stk.theme)+'">'+n+'</button>').join('');
-  $('#stkShare').textContent=stk.photo?'Share or save photo':'Share or save sticker';$('#stkClearPhoto').hidden=!stk.photo;
+  stkLabel();
 }
-function openSticker(id){const e=state.entries.get(id);if(!e)return;stk.e=e;stk.photo=null;if(stk.fmt==='list'&&!stickerData(e).lines.length)stk.fmt='stack';$('#stkSheet').hidden=false;stkRender()}
+function openSticker(id){const e=state.entries.get(id);if(!e)return;stk.e=e;stk.photo=null;stkClearVideo();if(stk.fmt==='list'&&!stickerData(e).lines.length)stk.fmt='stack';$('#stkSheet').hidden=false;stkRender()}
 async function stkShare(){
   if(!stk.cv)return;
-  const type=stk.photo?'image/jpeg':'image/png';
-  const blob=stk.blob||await new Promise(r=>stk.cv.toBlob(r,type,.92));if(!blob)return;
+  if(stk.video&&!stk.vout)return stkExportVideo();
+  const type=stk.vout?stk.vout.blob.type:stk.photo?'image/jpeg':'image/png';
+  if(stk.vout)stk.name=stk.vout.name;
+  const blob=stk.vout?stk.vout.blob:stk.blob||await new Promise(r=>stk.cv.toBlob(r,type,.92));if(!blob)return;
   const file=new File([blob],stk.name,{type});
   try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});return}}catch(e){if(e&&e.name==='AbortError')return}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=stk.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
   status('Saved '+stk.name+' to your downloads.');
 }
 $('#stkSheet').addEventListener('click',ev=>{
-  if(ev.target.id==='stkSheet'||ev.target.id==='stkClose'){$('#stkSheet').hidden=true;return}
+  if(ev.target.id==='stkSheet'||ev.target.id==='stkClose'){stkClearVideo();$('#stkSheet').hidden=true;return}
   const b=ev.target.closest('button');if(!b)return;
+  if(stk.rec&&(b.dataset.sfmt||b.dataset.stheme))return;
   if(b.dataset.sfmt){stk.fmt=b.dataset.sfmt;stkRender();return}
   if(b.dataset.stheme){stk.theme=b.dataset.stheme;stkRender();return}
   if(b.id==='stkShare'){stkShare();return}
-  if(b.id==='stkClearPhoto'){stk.photo=null;stkRender()}
+  if(b.id==='stkCancel'){stkCancelExport();return}
+  if(b.id==='stkClearPhoto'){stk.photo=null;stkClearVideo();stkRender()}
 });
 $('#stkPhoto').addEventListener('change',ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;
+  if((f.type||'').startsWith('video/')||/\.(mov|mp4|m4v|webm)$/i.test(f.name))return stkLoadVideo(f);
+  stkClearVideo();
   const url=URL.createObjectURL(f),img=new Image();img.onload=()=>{stk.photo=img;stkRender()};img.onerror=()=>status('Couldn’t open that photo. Try a JPEG or PNG.',true);img.src=url});
 /* ---------- autosave: a workout in progress survives the app being closed or unloaded ---------- */
 const DKEY='diald.draft';
