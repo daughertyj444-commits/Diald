@@ -622,7 +622,13 @@ table.prs{width:100%;border-collapse:collapse}
 .stk-prev.light{background:conic-gradient(#e9e7e2 25%,#f6f4f0 0 50%,#e9e7e2 0 75%,#f6f4f0 0) 0 0/22px 22px}
 .stk-prev.photo{padding:0;background:#000}
 .stk-prev canvas{max-width:100%;max-height:calc(52vh - 36px);width:auto;height:auto;display:block}
-.stk-prev.photo canvas{max-height:52vh}
+.stk-prev.photo canvas{max-height:52vh;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
+.stk-prev.photo.dragging canvas{cursor:grabbing}
+.stk-place .hint{color:var(--mute);font-size:13px;margin:8px 2px 4px;text-align:center}
+.stk-size{display:flex;align-items:center;gap:12px;margin:4px 2px 2px}
+.stk-size label{font-size:14px;color:var(--mute);font-weight:600}
+.stk-size input{flex:1;accent-color:var(--gold);min-height:36px}
+.stk-size button{min-height:38px;border-radius:99px;padding:0 14px;font-size:14px}
 .stk-btns{display:grid;gap:8px;margin-top:14px}
 .stk-btns .save{margin:0}
 .stk-photo{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:12px;border:1px solid var(--line2);background:var(--card2);font-weight:500;cursor:pointer;position:relative}
@@ -634,6 +640,8 @@ table.prs{width:100%;border-collapse:collapse}
 </style>
 <header><h2 id="stkTitle">Share</h2><button type="button" id="stkClose">Close</button></header>
 <div class="stk-prev" id="stkPrev"></div>
+<div class="stk-place" id="stkPlace" hidden><p class="hint">Drag the sticker to move it. Pinch or use the slider to resize.</p>
+<div class="stk-size"><label for="stkSize">Size</label><input type="range" id="stkSize" min="30" max="250" step="1" value="100"><button type="button" id="stkReset">Reset</button></div></div>
 <div class="fld"><span>Style</span><div id="stkFmts"></div></div>
 <div class="fld"><span>Color</span><div id="stkThemes"></div></div>
 <div class="stk-btns"><button type="button" class="save" id="stkShare">Share or save sticker</button>
@@ -1982,7 +1990,7 @@ document.addEventListener('keydown',ev=>{if(!tourOn)return;if(ev.key==='Escape')
 window.addEventListener('resize',()=>tourOn&&tourPlace());
 window.addEventListener('scroll',()=>tourOn&&tourPlace(),{passive:true});
 /* ---------- share stickers ---------- */
-let stk={e:null,fmt:'stack',theme:'white',photo:null,video:null,vout:null,rec:null,raf:0,sticker:null,cv:null,blob:null,name:''};
+let stk={e:null,fmt:'stack',theme:'white',photo:null,video:null,vout:null,rec:null,raf:0,sticker:null,place:{x:null,y:null,k:1},cv:null,blob:null,name:''};
 const STK_FMTS=[['stack','Stack'],['bar','Bar'],['dial','Dial'],['list','Details']];
 const STK_THEMES=[['white','White'],['black','Black'],['gold','Gold']];
 function stickerData(e){
@@ -2070,8 +2078,8 @@ function drawComposite(ctx,src,srcW,srcH,sticker,fmtKey){
   const W=1080,H=1920;
   const s=Math.max(W/srcW,H/srcH),iw=srcW*s,ih=srcH*s;ctx.drawImage(src,(W-iw)/2,(H-ih)/2,iw,ih);
   const g=ctx.createLinearGradient(0,H*.45,0,H);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.55)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
-  const maxW=fmtKey==='dial'?760:fmtKey==='bar'?980:860,sc=Math.min(maxW/sticker.width,(H*.62)/sticker.height),sw=sticker.width*sc,sh=sticker.height*sc;
-  ctx.drawImage(sticker,(W-sw)/2,H-sh-140,sw,sh);
+  const pos=stkGeom(sticker,fmtKey);
+  ctx.drawImage(sticker,pos.x,pos.y,pos.w,pos.h);
 }
 function compositePhoto(img,sticker,fmtKey){
   const cv=document.createElement('canvas');cv.width=1080;cv.height=1920;drawComposite(cv.getContext('2d'),img,img.width,img.height,sticker,fmtKey);return cv;
@@ -2113,7 +2121,7 @@ async function stkExportVideo(){
   const chunks=[],x=stk.rec={mr,cancelled:false},btn=$('#stkShare'),end=Math.min(stk.video.dur||STK_MAX_SEC,STK_MAX_SEC);
   mr.ondataavailable=ev=>{if(ev.data&&ev.data.size)chunks.push(ev.data)};
   const done=new Promise(r=>{mr.onstop=r});
-  $('#stkCancel').hidden=false;btn.disabled=true;
+  $('#stkCancel').hidden=false;btn.disabled=true;$('#stkSize').disabled=$('#stkReset').disabled=true;
   let raf=0;const draw=()=>{if(v.readyState>=2)drawComposite(ctx,v,v.videoWidth,v.videoHeight,stk.sticker,stk.fmt);
     btn.textContent='Making your video… '+Math.min(99,Math.round(v.currentTime/end*100))+'%';
     if(v.currentTime>=end||v.ended){if(mr.state!=='inactive')mr.stop();return}
@@ -2138,6 +2146,8 @@ function stkLabel(){
   const b=$('#stkShare');
   b.textContent=stk.video?(stk.vout?'Share or save video':'Make video'+(stk.video.dur>STK_MAX_SEC?' (first 60 sec)':'')):stk.photo?'Share or save photo':'Share or save sticker';
   $('#stkClearPhoto').hidden=!(stk.photo||stk.video);
+  $('#stkPlace').hidden=!(stk.photo||stk.video);$('#stkSize').value=Math.round(stk.place.k*100);
+  $('#stkSize').disabled=$('#stkReset').disabled=!!stk.rec;
 }
 async function stkRender(){
   if(!stk.e)return;
@@ -2155,7 +2165,7 @@ async function stkRender(){
   $('#stkThemes').innerHTML=STK_THEMES.map(([k,n])=>'<button type="button" data-stheme="'+k+'" aria-pressed="'+(k===stk.theme)+'">'+n+'</button>').join('');
   stkLabel();
 }
-function openSticker(id){const e=state.entries.get(id);if(!e)return;stk.e=e;stk.photo=null;stkClearVideo();if(stk.fmt==='list'&&!stickerData(e).lines.length)stk.fmt='stack';$('#stkSheet').hidden=false;stkRender()}
+function openSticker(id){const e=state.entries.get(id);if(!e)return;stk.e=e;stk.photo=null;stkClearVideo();stk.place={x:null,y:null,k:1};if(stk.fmt==='list'&&!stickerData(e).lines.length)stk.fmt='stack';$('#stkSheet').hidden=false;stkRender()}
 async function stkShare(){
   if(!stk.cv)return;
   if(stk.video&&!stk.vout)return stkExportVideo();
@@ -2181,6 +2191,49 @@ $('#stkPhoto').addEventListener('change',ev=>{const f=ev.target.files[0];ev.targ
   if((f.type||'').startsWith('video/')||/\.(mov|mp4|m4v|webm)$/i.test(f.name))return stkLoadVideo(f);
   stkClearVideo();
   const url=URL.createObjectURL(f),img=new Image();img.onload=()=>{stk.photo=img;stkRender()};img.onerror=()=>status('Couldn’t open that photo. Try a JPEG or PNG.',true);img.src=url});
+/* Sticker placement on a photo or video: drag to move, pinch / slider / scroll wheel to resize */
+function stkGeom(sticker,fmtKey){
+  const W=1080,H=1920,p=stk.place;
+  const maxW=fmtKey==='dial'?760:fmtKey==='bar'?980:860,base=Math.min(maxW/sticker.width,(H*.62)/sticker.height);
+  const w=sticker.width*base*p.k,h=sticker.height*base*p.k;
+  let cx=p.x==null?W/2:p.x,cy=p.y==null?H-140-sticker.height*base/2:p.y;
+  cx=Math.min(Math.max(cx,0),W);cy=Math.min(Math.max(cy,0),H);
+  return {x:cx-w/2,y:cy-h/2,w,h,cx,cy};
+}
+function stkMoved(){
+  // placement changed: an already-made video or photo file is out of date
+  stk.vout=null;stk.blob=null;
+  if(stk.photo&&stk.cv){drawComposite(stk.cv.getContext('2d'),stk.photo,stk.photo.width,stk.photo.height,stk.sticker,stk.fmt);clearTimeout(stk.blobT);stk.blobT=setTimeout(()=>stk.cv.toBlob(b=>{stk.blob=b},'image/jpeg',.92),250)}
+  $('#stkSize').value=Math.round(stk.place.k*100);stkLabel();
+}
+function stkPlaceable(){return !!((stk.photo||stk.video)&&stk.cv&&!stk.rec)}
+(()=>{
+  const prev=$('#stkPrev'),pts=new Map();let drag=null,pinch=null,raf=0;
+  const toCanvas=ev=>{const r=stk.cv.getBoundingClientRect();return {x:(ev.clientX-r.left)*1080/r.width,y:(ev.clientY-r.top)*1920/r.height}};
+  const redraw=()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;stkMoved()})};
+  prev.addEventListener('pointerdown',ev=>{
+    if(!stkPlaceable()||ev.target!==stk.cv)return;
+    ev.preventDefault();stk.cv.setPointerCapture(ev.pointerId);pts.set(ev.pointerId,toCanvas(ev));
+    const g=stkGeom(stk.sticker,stk.fmt);
+    if(pts.size===2){const [a,b]=[...pts.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,k:stk.place.k};drag=null;return}
+    const q=pts.get(ev.pointerId);
+    // grab the sticker wherever you touch; tapping elsewhere moves it there
+    drag={dx:q.x-g.cx,dy:q.y-g.cy};
+    if(q.x<g.x||q.x>g.x+g.w||q.y<g.y||q.y>g.y+g.h){drag={dx:0,dy:0};stk.place.x=q.x;stk.place.y=q.y;redraw()}
+    prev.classList.add('dragging');
+  });
+  prev.addEventListener('pointermove',ev=>{
+    if(!pts.has(ev.pointerId)||!stkPlaceable())return;
+    pts.set(ev.pointerId,toCanvas(ev));
+    if(pinch&&pts.size>=2){const [a,b]=[...pts.values()];stk.place.k=Math.min(2.5,Math.max(.3,pinch.k*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d));redraw();return}
+    if(drag){const q=pts.get(ev.pointerId);stk.place.x=q.x-drag.dx;stk.place.y=q.y-drag.dy;redraw()}
+  });
+  const up=ev=>{pts.delete(ev.pointerId);if(pts.size<2)pinch=null;if(!pts.size){drag=null;prev.classList.remove('dragging')}else if(pts.size===1&&!drag){const g=stkGeom(stk.sticker,stk.fmt),q=[...pts.values()][0];drag={dx:q.x-g.cx,dy:q.y-g.cy}}};
+  prev.addEventListener('pointerup',up);prev.addEventListener('pointercancel',up);
+  prev.addEventListener('wheel',ev=>{if(!stkPlaceable()||ev.target!==stk.cv)return;ev.preventDefault();stk.place.k=Math.min(2.5,Math.max(.3,stk.place.k*Math.exp(-ev.deltaY/400)));redraw()},{passive:false});
+  $('#stkSize').addEventListener('input',ev=>{if(!stkPlaceable())return;stk.place.k=ev.target.value/100;redraw()});
+  $('#stkReset').addEventListener('click',()=>{if(!stkPlaceable())return;stk.place={x:null,y:null,k:1};redraw()});
+})();
 /* ---------- autosave: a workout in progress survives the app being closed or unloaded ---------- */
 const DKEY='diald.draft';
 let draftTimer=null,draftCloudTimer=null,resumeChecked=false,restoring=false,formInitial='',draftCloud=false;
